@@ -1,5 +1,5 @@
-import { io, Socket } from "socket.io-client";
 import Toast from "react-native-toast-message"; // Import Toast
+import { io, Socket } from "socket.io-client";
 import K from "./constants";
 
 let socket: Socket | null = null;
