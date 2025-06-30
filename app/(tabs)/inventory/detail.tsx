@@ -7,13 +7,15 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import moment from "moment";
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  Button,
   FlatList,
   SafeAreaView,
   StyleSheet,
   Text,
   TouchableOpacity,
-  View
+  View,
 } from "react-native";
+import { CheckBox } from "react-native-elements";
 import QRCode from "react-native-qrcode-svg";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { useDispatch } from "react-redux";
@@ -47,9 +49,11 @@ const Detail = () => {
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
-  const limit = 20; // Reduced for performance; adjust as needed
+  const [selectedItems, setSelectedItems] = useState<string[]>([]); // Track selected items
+  const [selectAll, setSelectAll] = useState(false); // Track select all state
+  const limit = 20;
 
-  // Memoize getData to prevent unnecessary recreation
+  // Memoize getData
   const getData = useCallback(
     async (append = false) => {
       if (!id || !hasMore) return;
@@ -63,7 +67,7 @@ const Detail = () => {
           ? response.data
           : [];
         setListingData((prevData) => (append ? [...prevData, ...data] : data));
-        setHasMore(data.length === limit); // Stop if fewer items than limit
+        setHasMore(data.length === limit);
       } catch (error) {
         console.error("Error fetching inventory data:", error);
         setError("Failed to load inventory data. Please try again.");
@@ -94,6 +98,27 @@ const Detail = () => {
     setPage(1);
     setHasMore(true);
     getData();
+  };
+
+  // Toggle checkbox selection for individual items
+  const toggleSelection = (trackingNumber: string) => {
+    setSelectedItems((prev) =>
+      prev.includes(trackingNumber)
+        ? prev.filter((item) => item !== trackingNumber)
+        : [...prev, trackingNumber]
+    );
+  };
+
+  // Toggle select all
+  const toggleSelectAll = () => {
+    if (selectAll) {
+      setSelectedItems([]); // Deselect all
+      setSelectAll(false);
+    } else {
+      const allTrackingNumbers = listingData.map((item) => item.short_tracking_number);
+      setSelectedItems(allTrackingNumbers); // Select all
+      setSelectAll(true);
+    }
   };
 
   const renderItem = ({ item }: { item: InventoryItem }) => (
@@ -134,6 +159,20 @@ const Detail = () => {
                 style={styles.arrowIcon}
               />
             </TouchableOpacity>
+            {/* Checkbox for selecting item */}
+            <CheckBox
+              checked={selectedItems.includes(item.short_tracking_number)}
+              onPress={() => toggleSelection(item.short_tracking_number)}
+              containerStyle={styles.checkbox}
+              checkedColor="#ED602D"
+              
+            />
+            {/* Print Button for individual item */}
+            <Button
+              title="Print QR"
+              color="#4F8EF7"
+              onPress={() => {} /* Placeholder for future print logic */}
+            />
           </View>
 
           <View style={styles.timestampCont}>
@@ -225,23 +264,6 @@ const Detail = () => {
     }
   };
 
-  if (isLoading && page === 1) {
-    return (
-      <SafeAreaProvider>
-        <SafeAreaView style={styles.container}>
-          <ThemedView style={styles.content}>
-            <MainHeader
-              title="Loading..."
-              showBackButton={true}
-              showIcons={false}
-            />
-            <ThemedText style={styles.emptyText}>Loading data...</ThemedText>
-          </ThemedView>
-        </SafeAreaView>
-      </SafeAreaProvider>
-    );
-  }
-
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.container}>
@@ -251,6 +273,26 @@ const Detail = () => {
             showBackButton={true}
             showIcons={false}
           />
+          {/* Select All and Batch Print Controls */}
+          {listingData.length > 0 && (
+            <View style={styles.batchPrintContainer}>
+              <View style={styles.selectAllContainer}>
+                <CheckBox
+                  title="Select All"
+                  checked={selectAll}
+                  onPress={toggleSelectAll}
+                  containerStyle={styles.checkbox}
+                  checkedColor="#ED602D"
+                />
+              </View>
+              <Button
+                title={`Print Selected QR Codes (${selectedItems.length})`}
+                color="#4F8EF7"
+                onPress={() => {} /* Placeholder for future batch print logic */}
+                disabled={selectedItems.length === 0}
+              />
+            </View>
+          )}
           {error ? (
             <View style={styles.errorContainer}>
               <ThemedText style={styles.errorText}>{error}</ThemedText>
@@ -400,6 +442,19 @@ const styles = StyleSheet.create({
     color: "white",
     fontSize: 12,
     fontWeight: "600",
+  },
+  checkbox: {
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    padding: 0,
+    marginVertical: 8,
+  },
+  batchPrintContainer: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  selectAllContainer: {
+    marginBottom: 8,
   },
 });
 
