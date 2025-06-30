@@ -241,6 +241,7 @@ export default function Index() {
           title={"Inventory"}
           showBackButton={false}
           showIcons={false}
+          showProfile={true}
         />
         <View style={{ height: "85%" }}>
           <FlatList
