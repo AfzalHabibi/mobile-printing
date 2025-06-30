@@ -5,21 +5,20 @@ import { getInventory } from "@/utilities/apiCall";
 import { AntDesign, Feather } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import moment from "moment";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
-  Dimensions,
   FlatList,
   SafeAreaView,
   StyleSheet,
   Text,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { useDispatch } from "react-redux";
 
-// Define TypeScript interface for inventory item
+// Define TypeScript interfaces
 interface InventoryItem {
   id: string;
   serial_number: string;
@@ -33,227 +32,257 @@ interface InventoryItem {
   };
 }
 
+interface SearchParams {
+  id?: string;
+  name?: string;
+  unitId?: string;
+}
+
 const Detail = () => {
   const dispatch = useDispatch();
   const router = useRouter();
-  const param = useLocalSearchParams();
-  const { id, name } = param;
-
-  const [listingData, setListingData] = useState<any>(null);
+  const { id, name, unitId } = useLocalSearchParams<SearchParams>();
+  const [listingData, setListingData] = useState<InventoryItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(50000);
+  const [hasMore, setHasMore] = useState(true);
+  const limit = 20; // Reduced for performance; adjust as needed
+
+  // Memoize getData to prevent unnecessary recreation
+  const getData = useCallback(
+    async (append = false) => {
+      if (!id || !hasMore) return;
+      try {
+        setIsLoading(true);
+        setError(null);
+        const response = await getInventory(dispatch, id, unitId, page, limit);
+        const data = Array.isArray(response)
+          ? response
+          : response?.data && Array.isArray(response.data)
+          ? response.data
+          : [];
+        setListingData((prevData) => (append ? [...prevData, ...data] : data));
+        setHasMore(data.length === limit); // Stop if fewer items than limit
+      } catch (error) {
+        console.error("Error fetching inventory data:", error);
+        setError("Failed to load inventory data. Please try again.");
+        if (!append) setListingData([]);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [dispatch, id, unitId, page, limit, hasMore]
+  );
 
   useEffect(() => {
     if (!id) {
       setError("Invalid inventory ID");
+      setIsLoading(false);
       return;
     }
     getData();
-  }, [id]);
+  }, [id, getData]);
 
-  const getData = async (append = false) => {
-    try {
-      setError(null);
-      const response = await getInventory(
-        dispatch,
-        param?.id,
-        param?.unitId,
-        page,
-        limit
-      );
-      const data = Array.isArray(response)
-        ? response
-        : response?.data && Array.isArray(response.data)
-        ? response.data
-        : [];
-      setListingData((prevData) => (append ? [...prevData, ...data] : data));
-    } catch (error) {
-      console.error("Error fetching inventory data:", error);
-      setError("Failed to load inventory data");
-      if (!append) setListingData([]);
+  const handleLoadMore = () => {
+    if (hasMore && !isLoading) {
+      setPage((prevPage) => prevPage + 1);
     }
   };
 
-  const screenWidth = Dimensions.get("window").width;
+  const handleRetry = () => {
+    setPage(1);
+    setHasMore(true);
+    getData();
+  };
 
-  const renderItem = ({ item }: { item: InventoryItem }) => {
-    return (
-      <View style={styles.qrContainer} key={item?.id}>
-        <View style={styles.firstContainer}>
-          {/* Left Section - QR Code and Short Tracking */}
-          <View style={styles.leftSection}>
-            <QRCode
-              value={item.short_tracking_number}
-              size={80}
-              backgroundColor="black"
-              color="#A4AFCC"
-            />
-            <Text style={styles.shortTrackingText}>
-              {item.short_tracking_number}
+  const renderItem = ({ item }: { item: InventoryItem }) => (
+    <View style={styles.qrContainer}>
+      <View style={styles.firstContainer}>
+        {/* Left Section - QR Code and Short Tracking */}
+        <View style={styles.leftSection}>
+          <QRCode
+            value={item.short_tracking_number}
+            size={80}
+            backgroundColor="black"
+            color="#A4AFCC"
+          />
+          <Text style={styles.shortTrackingText}>
+            {item.short_tracking_number}
+          </Text>
+        </View>
+
+        {/* Right Section - Other Information */}
+        <View style={styles.rightSection}>
+          <View style={styles.trackingContainer}>
+            <TouchableOpacity
+              onPress={() =>
+                router.push({
+                  pathname: "/(tabs)/inventory/detail-log",
+                  params: {
+                    id: item.tracking_number,
+                    name: item.item.name,
+                  },
+                })
+              }
+            >
+              <Text style={styles.qrLabel}>{item.tracking_number}</Text>
+              <AntDesign
+                name="arrowright"
+                size={20}
+                color="#ED602D"
+                style={styles.arrowIcon}
+              />
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.timestampCont}>
+            <Feather name="calendar" size={20} color="#ED602D" />
+            <Text style={styles.timestamp}>
+              {moment(item.created_at).format("MM/DD/YYYY")}
             </Text>
           </View>
 
-          {/* Right Section - Other Information */}
-          <View style={styles.rightSection}>
+          <View style={styles.statusAndDetailsContainer}>
             <View
-              style={{ flexDirection: "row", justifyContent: "space-between" }}
+              style={[
+                styles.statusButton,
+                {
+                  borderColor: getStatusBorderColor(item.status),
+                  backgroundColor: getStatusBackgroundColor(item.status),
+                },
+              ]}
             >
-              <TouchableOpacity
-                onPress={() => {
-                  router.push({
-                    pathname: "/(tabs)/inventory/detail-log",
-                    params: {
-                      id: item.tracking_number,
-                      name: item.item.name,
-                    },
-                  });
-                }}
-              >
-                <Text style={[styles.qrLabel, { fontSize: 12 }]}>
-                  {item.tracking_number}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => {
-                  router.push({
-                    pathname: "/(tabs)/inventory/detail-log",
-                    params: {
-                      id: item.tracking_number,
-                      name: item.item.name,
-                    },
-                  });
-                }}
-              >
-                <AntDesign name="arrowright" size={20} color="#ED602D" />
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.timestampCont}>
-              {/* <CalendarCreation width={24} height={24} /> */}
-              <Feather name="calendar" size={20} color="#ED602D" />
-              <Text style={styles.timestamp}>
-                {moment(item?.created_at).format("MM/DD/YYYY")}
-              </Text>
-            </View>
-
-            <View style={styles.statusAndDetailsContainer}>
               <View
                 style={[
-                  styles.statusButton,
-                  {
-                    flexDirection: "row",
-                    alignItems: "center",
-                    borderWidth: 1,
-                    borderColor:
-                      item?.status === "Retired"
-                        ? "#929DAB"
-                        : item?.status === "Processing"
-                        ? "#0076FF"
-                        : item?.status === "Delivered"
-                        ? "#4A3500"
-                        : item?.status === "Received by Unit"
-                        ? "#3B2400"
-                        : item?.status === "Available"
-                        ? "#14B8231A"
-                        : item?.status === "Cancelled"
-                        ? "#FF00001A"
-                        : "transparent",
-                    backgroundColor:
-                      item?.status === "Retired"
-                        ? "#5C5C5C"
-                        : item?.status === "Processing"
-                        ? "#001D3D"
-                        : item?.status === "Delivered"
-                        ? "#4A3500"
-                        : item?.status === "Received by Unit"
-                        ? "#3B2400"
-                        : item?.status === "Available"
-                        ? "#003300"
-                        : item?.status === "Cancelled"
-                        ? "#400000"
-                        : "transparent",
-                  },
+                  styles.statusIndicator,
+                  { backgroundColor: getStatusIndicatorColor(item.status) },
                 ]}
-              >
-                <ThemedView
-                  style={{
-                    backgroundColor:
-                      item?.status === "Retired"
-                        ? "#929DAB"
-                        : item?.status === "Processing"
-                        ? "#0076FF"
-                        : item?.status === "Delivered"
-                        ? "#FFD000"
-                        : item?.status === "Received by Unit"
-                        ? "#FF9900"
-                        : item?.status === "Available"
-                        ? "#14B823"
-                        : item?.status === "Cancelled"
-                        ? "#FF0000"
-                        : "transparent",
-                    width: 8,
-                    height: 8,
-                    borderRadius: 8,
-                    marginRight: 6,
-                  }}
-                />
-                <Text style={styles.statusText}>
-                  {item?.status || "Retired"}
-                </Text>
-              </View>
+              />
+              <Text style={styles.statusText}>{item.status || "Retired"}</Text>
             </View>
           </View>
         </View>
       </View>
-    );
+    </View>
+  );
+
+  // Helper functions for status styling
+  const getStatusBorderColor = (status: string) => {
+    switch (status) {
+      case "Retired":
+        return "#929DAB";
+      case "Processing":
+        return "#0076FF";
+      case "Delivered":
+        return "#4A3500";
+      case "Received by Unit":
+        return "#3B2400";
+      case "Available":
+        return "#14B823";
+      case "Cancelled":
+        return "#FF0000";
+      default:
+        return "transparent";
+    }
   };
 
-  const handleLoadMore = () => {
-    setPage((prevPage) => prevPage + 1);
-    getData(true);
+  const getStatusBackgroundColor = (status: string) => {
+    switch (status) {
+      case "Retired":
+        return "#5C5C5C";
+      case "Processing":
+        return "#001D3D";
+      case "Delivered":
+        return "#4A3500";
+      case "Received by Unit":
+        return "#3B2400";
+      case "Available":
+        return "#003300";
+      case "Cancelled":
+        return "#400000";
+      default:
+        return "transparent";
+    }
   };
 
-  return (
-    <SafeAreaProvider
-      style={{
-        backgroundColor: "#272727",
-        flex: 1,
-      }}
-    >
-      <SafeAreaView style={styles.container}>
-        <View style={styles.container}>
+  const getStatusIndicatorColor = (status: string) => {
+    switch (status) {
+      case "Retired":
+        return "#929DAB";
+      case "Processing":
+        return "#0076FF";
+      case "Delivered":
+        return "#FFD000";
+      case "Received by Unit":
+        return "#FF9900";
+      case "Available":
+        return "#14B823";
+      case "Cancelled":
+        return "#FF0000";
+      default:
+        return "transparent";
+    }
+  };
+
+  if (isLoading && page === 1) {
+    return (
+      <SafeAreaProvider>
+        <SafeAreaView style={styles.container}>
           <ThemedView style={styles.content}>
             <MainHeader
-              title={
-                (listingData && listingData[0]?.item.name) || "Inventory Detail"
-              }
+              title="Loading..."
               showBackButton={true}
               showIcons={false}
             />
-            {error ? (
-              <ThemedText style={styles.errorText}>{error}</ThemedText>
-            ) : (
-              <FlatList
-                data={listingData}
-                renderItem={renderItem}
-                keyExtractor={(item: InventoryItem) => item.id.toString()}
-                numColumns={1}
-                key="singleColumnList"
-                contentContainerStyle={styles.gridContainer}
-                ListEmptyComponent={
-                  listingData?.length === 0 ? (
-                    <ThemedText style={styles.emptyText}>
-                      No Data found
-                    </ThemedText>
-                  ) : null
-                }
-                // onEndReached={handleLoadMore} // Trigger pagination on scroll down
-                // onEndReachedThreshold={0.5} // Load more when 50% of the list is visible
-              />
-            )}
+            <ThemedText style={styles.emptyText}>Loading data...</ThemedText>
           </ThemedView>
-        </View>
+        </SafeAreaView>
+      </SafeAreaProvider>
+    );
+  }
+
+  return (
+    <SafeAreaProvider>
+      <SafeAreaView style={styles.container}>
+        <ThemedView style={styles.content}>
+          <MainHeader
+            title={listingData?.[0]?.item.name || name || "Inventory Detail"}
+            showBackButton={true}
+            showIcons={false}
+          />
+          {error ? (
+            <View style={styles.errorContainer}>
+              <ThemedText style={styles.errorText}>{error}</ThemedText>
+              <TouchableOpacity style={styles.retryButton} onPress={handleRetry}>
+                <Text style={styles.retryButtonText}>Retry</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <FlatList
+              data={listingData}
+              renderItem={renderItem}
+              keyExtractor={(item) => item.id}
+              numColumns={1}
+              contentContainerStyle={styles.gridContainer}
+              ListEmptyComponent={
+                <ThemedText style={styles.emptyText}>No data found</ThemedText>
+              }
+              onEndReached={handleLoadMore}
+              onEndReachedThreshold={0.5}
+              ListFooterComponent={
+                isLoading && page > 1 ? (
+                  <ThemedText style={styles.loadingMoreText}>
+                    Loading more...
+                  </ThemedText>
+                ) : null
+              }
+              initialNumToRender={10}
+              maxToRenderPerBatch={10}
+              windowSize={5}
+            />
+          )}
+        </ThemedView>
       </SafeAreaView>
     </SafeAreaProvider>
   );
@@ -261,11 +290,16 @@ const Detail = () => {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1, // Match black background for consistency
+    flex: 1,
+    backgroundColor: "#272727",
   },
   content: {
     flex: 1,
-    marginBottom: 100,
+  },
+  gridContainer: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 100,
   },
   emptyText: {
     color: "#ccc",
@@ -273,27 +307,32 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 16,
   },
+  errorContainer: {
+    alignItems: "center",
+    marginTop: 16,
+  },
   errorText: {
     color: "#ff4444",
     fontSize: 16,
     textAlign: "center",
-    marginTop: 16,
   },
-  statusButton: {
-    borderWidth: 1,
-    borderColor: "#0076FF",
-    borderRadius: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 2,
+  retryButton: {
+    marginTop: 12,
+    backgroundColor: "#ED602D",
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 8,
   },
-  statusText: {
+  retryButtonText: {
     color: "white",
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: "600",
   },
-  gridContainer: {
-    paddingHorizontal: 16, // Only horizontal padding
-    paddingTop: 16, // Minimal top padding for content spacing
+  loadingMoreText: {
+    color: "#ccc",
+    fontSize: 14,
+    textAlign: "center",
+    paddingVertical: 16,
   },
   qrContainer: {
     backgroundColor: "black",
@@ -301,31 +340,28 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingVertical: 20,
     paddingHorizontal: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    width: "100%",
-  },
-  qrLabel: {
-    color: "white",
-    fontSize: 18,
-    fontWeight: "700",
   },
   firstContainer: {
     flexDirection: "row",
     alignItems: "flex-start",
-    width: "100%",
     justifyContent: "space-between",
   },
   leftSection: {
     alignItems: "center",
-    flex: 0,
-    // borderRightWidth: 1,
-    borderRightColor: "#333",
   },
   rightSection: {
     flex: 1,
     marginLeft: 12,
-    justifyContent: "space-between",
+  },
+  qrLabel: {
+    color: "white",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  arrowIcon: {
+    position: "absolute",
+    right: -5,
+    top: -2,
   },
   shortTrackingText: {
     color: "#A4AFCC",
@@ -339,53 +375,32 @@ const styles = StyleSheet.create({
     gap: 8,
     marginVertical: 12,
   },
-  statusAndDetailsContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: 4,
-  },
   timestamp: {
     color: "#929DAB",
     fontSize: 14,
   },
-  viewButton: {
-    borderColor: "#14B823",
-    borderWidth: 1,
-    borderRadius: 12,
+  statusAndDetailsContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  statusButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 4,
     paddingHorizontal: 12,
     paddingVertical: 2,
   },
-  viewButtonText: {
-    fontSize: 14,
+  statusIndicator: {
+    width: 8,
+    height: 8,
+    borderRadius: 8,
+    marginRight: 6,
+  },
+  statusText: {
     color: "white",
-    fontWeight: "700",
-  },
-  statusContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    width: "100%",
-    marginTop: 5,
-  },
-  iconsContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 12,
-  },
-  status: {
-    color: "green",
-    fontWeight: "bold",
-    backgroundColor: "#1a1a1a",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  icon: {
-    fontSize: 16,
-    color: "#ED602D",
+    fontSize: 12,
+    fontWeight: "600",
   },
 });
 
-export default Detail;
+export default React.memo(Detail);

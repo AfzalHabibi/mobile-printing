@@ -49,8 +49,7 @@ export default function RootLayout() {
         <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
           <StatusBar
             style={colorScheme === "dark" ? "light" : "dark"}
-            translucent
-            backgroundColor="transparent"
+            backgroundColor={colorScheme === "dark" ? "#000" : "#fff"}
           />
           <AppStack />
         </ThemeProvider>
@@ -164,11 +163,11 @@ function AppStack() {
           contentStyle: { backgroundColor: DarkTheme.colors.background },
         }}
       >
-        <Stack.Screen name="login" options={{ headerShown: false }} />
-        <Stack.Screen name="signup" options={{ headerShown: false }} />
+        <Stack.Screen name="login/index" options={{ headerShown: false }} />
+        <Stack.Screen name="signup/index" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="profile" options={{ headerShown: false }} />
-        <Stack.Screen name="notification" options={{ headerShown: false }} />
+        <Stack.Screen name="notification/index" options={{ headerShown: false }} />
         <Stack.Screen name="+not-found" />
       </Stack>
       <Toast config={toastConfig} />
@@ -179,7 +178,7 @@ function AppStack() {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1, 
+    flex: 1,
     backgroundColor: DarkTheme.colors.background, // Ensure background fills entire screen
   },
 });

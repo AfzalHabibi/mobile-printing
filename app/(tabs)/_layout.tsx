@@ -1,5 +1,6 @@
-import InventoryIndex from "./inventory/index";
+import { Stack } from "expo-router";
+import React from "react";
 
 export default function TabLayout() {
-  return <InventoryIndex />;
+  return <Stack screenOptions={{ headerShown: false }} />;
 }
