@@ -1,3 +1,4 @@
+import Printer from "@/components/Printer";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { MainHeader } from "@/components/ui/MainHeader";
@@ -12,7 +13,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  View
+  View,
 } from "react-native";
 import { CheckBox } from "react-native-elements";
 import QRCode from "react-native-qrcode-svg";
@@ -48,8 +49,10 @@ const Detail = () => {
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
-  const [selectedItems, setSelectedItems] = useState<string[]>([]); // Track selected items
-  const [selectAll, setSelectAll] = useState(false); // Track select all state
+  const [selectedItems, setSelectedItems] = useState<string[]>([]);
+  const [selectAll, setSelectAll] = useState(false);
+  const [printSingleQR, setPrintSingleQR] = useState<(trackingNumber: string) => void>(() => () => {});
+  const [printMultipleQRs, setPrintMultipleQRs] = useState<(trackingNumbers: string[]) => void>(() => () => {});
   const limit = 20;
 
   // Memoize getData
@@ -111,11 +114,11 @@ const Detail = () => {
   // Toggle select all
   const toggleSelectAll = () => {
     if (selectAll) {
-      setSelectedItems([]); // Deselect all
+      setSelectedItems([]);
       setSelectAll(false);
     } else {
       const allTrackingNumbers = listingData.map((item) => item.short_tracking_number);
-      setSelectedItems(allTrackingNumbers); // Select all
+      setSelectedItems(allTrackingNumbers);
       setSelectAll(true);
     }
   };
@@ -158,7 +161,6 @@ const Detail = () => {
                 style={styles.arrowIcon}
               />
             </TouchableOpacity>
-            {/* Checkbox for selecting item */}
             <CheckBox
               checked={selectedItems.includes(item.short_tracking_number)}
               onPress={() => toggleSelection(item.short_tracking_number)}
@@ -166,8 +168,10 @@ const Detail = () => {
               checkedColor="#ED602D"
               size={28}
             />
-            {/* Print Button for individual item */}
-            <TouchableOpacity onPress={() => { }} style={styles.singlePrint}>
+            <TouchableOpacity
+              onPress={() => printSingleQR(item.short_tracking_number)}
+              style={styles.singlePrint}
+            >
               <Feather name="printer" size={24} color="#ED602D" />
             </TouchableOpacity>
           </View>
@@ -270,12 +274,14 @@ const Detail = () => {
             showBackButton={true}
             showIcons={false}
           />
-          {/* Select All and Batch Print Controls */}
+          <Printer
+            onPrintSingle={setPrintSingleQR}
+            onPrintMultiple={setPrintMultipleQRs}
+          />
           {listingData.length > 0 && (
             <View style={styles.batchPrintContainer}>
               <View style={styles.selectAllContainer}>
                 <CheckBox
-                  // title="Select All"
                   checked={selectAll}
                   onPress={toggleSelectAll}
                   containerStyle={styles.checkboxAll}
@@ -283,7 +289,10 @@ const Detail = () => {
                   size={28}
                 />
               </View>
-              <TouchableOpacity onPress={() => { }}  disabled={selectedItems.length === 0} >
+              <TouchableOpacity
+                onPress={() => printMultipleQRs(selectedItems)}
+                disabled={selectedItems.length === 0}
+              >
                 <Feather name="printer" size={24} color="#ED602D" />
               </TouchableOpacity>
             </View>
@@ -449,7 +458,7 @@ const styles = StyleSheet.create({
     padding: 0,
     position: "absolute",
     right: -18,
-    top:28,
+    top: 28,
   },
   singlePrint: {
     backgroundColor: "transparent",
@@ -457,12 +466,12 @@ const styles = StyleSheet.create({
     padding: 0,
     position: "absolute",
     right: -5,
-    top:75,
+    top: 75,
   },
   batchPrintContainer: {
-    flexDirection:"row",
-    justifyContent:"space-between",
-    alignItems:"center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingHorizontal: 16,
     paddingTop: 5,
   },
