@@ -161,6 +161,9 @@ const DetailLog = () => {
                   <Text style={styles.trackingNumber}>
                     {listingData.tracking_number}
                   </Text>
+                  <TouchableOpacity onPress={() => { }} >
+                    <Feather name="printer" size={24} color="#ED602D" />
+                  </TouchableOpacity>
                 </View>
               </View>
 
@@ -458,13 +461,15 @@ const styles = StyleSheet.create({
   trackingContainer: {
     borderTopColor: "#333",
     borderBottomColor: "#333",
-    paddingTop: 12,
-    paddingBottom: 12,
+    flexDirection:"row",
+    justifyContent:"space-between",
+    alignItems:"center",
+    paddingHorizontal:12,
+    paddingVertical:12,
   },
   trackingNumber: {
     color: "#FFFFFF",
     fontSize: 20,
-    textAlign: "center",
     fontWeight: "600",
   },
   qrDetailsContainer: {

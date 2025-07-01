@@ -7,13 +7,12 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import moment from "moment";
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  Button,
   FlatList,
   SafeAreaView,
   StyleSheet,
   Text,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
 import { CheckBox } from "react-native-elements";
 import QRCode from "react-native-qrcode-svg";
@@ -64,8 +63,8 @@ const Detail = () => {
         const data = Array.isArray(response)
           ? response
           : response?.data && Array.isArray(response.data)
-          ? response.data
-          : [];
+            ? response.data
+            : [];
         setListingData((prevData) => (append ? [...prevData, ...data] : data));
         setHasMore(data.length === limit);
       } catch (error) {
@@ -154,7 +153,7 @@ const Detail = () => {
               <Text style={styles.qrLabel}>{item.tracking_number}</Text>
               <AntDesign
                 name="arrowright"
-                size={20}
+                size={24}
                 color="#ED602D"
                 style={styles.arrowIcon}
               />
@@ -165,14 +164,12 @@ const Detail = () => {
               onPress={() => toggleSelection(item.short_tracking_number)}
               containerStyle={styles.checkbox}
               checkedColor="#ED602D"
-              
+              size={28}
             />
             {/* Print Button for individual item */}
-            <Button
-              title="Print QR"
-              color="#4F8EF7"
-              onPress={() => {} /* Placeholder for future print logic */}
-            />
+            <TouchableOpacity onPress={() => { }} style={styles.singlePrint}>
+              <Feather name="printer" size={24} color="#ED602D" />
+            </TouchableOpacity>
           </View>
 
           <View style={styles.timestampCont}>
@@ -278,19 +275,17 @@ const Detail = () => {
             <View style={styles.batchPrintContainer}>
               <View style={styles.selectAllContainer}>
                 <CheckBox
-                  title="Select All"
+                  // title="Select All"
                   checked={selectAll}
                   onPress={toggleSelectAll}
-                  containerStyle={styles.checkbox}
+                  containerStyle={styles.checkboxAll}
                   checkedColor="#ED602D"
+                  size={28}
                 />
               </View>
-              <Button
-                title={`Print Selected QR Codes (${selectedItems.length})`}
-                color="#4F8EF7"
-                onPress={() => {} /* Placeholder for future batch print logic */}
-                disabled={selectedItems.length === 0}
-              />
+              <TouchableOpacity onPress={() => { }}  disabled={selectedItems.length === 0} >
+                <Feather name="printer" size={24} color="#ED602D" />
+              </TouchableOpacity>
             </View>
           )}
           {error ? (
@@ -443,15 +438,33 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
   },
+  checkboxAll: {
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    padding: 0,
+  },
   checkbox: {
     backgroundColor: "transparent",
     borderWidth: 0,
     padding: 0,
-    marginVertical: 8,
+    position: "absolute",
+    right: -18,
+    top:28,
+  },
+  singlePrint: {
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    padding: 0,
+    position: "absolute",
+    right: -5,
+    top:75,
   },
   batchPrintContainer: {
+    flexDirection:"row",
+    justifyContent:"space-between",
+    alignItems:"center",
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingTop: 5,
   },
   selectAllContainer: {
     marginBottom: 8,
