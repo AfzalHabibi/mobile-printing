@@ -1,0 +1,135 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, Image, ScrollView, StyleSheet, Alert } from 'react-native';
+import { useDispatch, useSelector } from 'react-redux';
+import { searchBySerialNumber } from '../utilities/apiCall';
+import { useRoute } from '@react-navigation/native';
+import { setError } from '../redux/slices/inventorySlice';
+import { RootState } from '../redux/store';
+import moment from 'moment';
+import { SerialNumberDetail } from '../types';
+import PrintComponent from '../components/PrintComponent';
+import { printQRCodes } from '../utilities/printUtils'; // <-- Add this import
+
+const InventoryDetailLogScreen = () => {
+  const dispatch = useDispatch();
+  const route = useRoute();
+  const { id, name } = route.params as { id: string; name: string };
+  const [listingData, setListingData] = useState<SerialNumberDetail | null>(null);
+  const isLoading = useSelector((state: RootState) => state.loading.status);
+  const error = useSelector((state: RootState) => state.inventory.error);
+
+  const getData = useCallback(async () => {
+    if (!id) {
+      dispatch(setError('Invalid tracking number'));
+      return;
+    }
+    try {
+      const response = await searchBySerialNumber(dispatch, { tracking_number: id });
+      if (response) {
+        setListingData(response);
+      } else {
+        dispatch(setError('No data available'));
+        setListingData(null);
+      }
+    } catch (err) {
+      dispatch(setError('Failed to load data. Please try again.'));
+      setListingData(null);
+    }
+  }, [dispatch, id]);
+
+  useEffect(() => {
+    getData();
+  }, [getData]);
+
+  // Print handlers
+  const onPrintSuccess = () => {
+    Alert.alert('Success', 'Printing completed successfully');
+  };
+
+  const onPrintError = (err: string) => {
+    Alert.alert('Print Error', err);
+    dispatch(setError(`Printing failed: ${err}`));
+  };
+
+  if (isLoading) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.title}>Loading...</Text>
+        <Text style={styles.emptyText}>Loading data...</Text>
+      </View>
+    );
+  }
+
+  if (error || !listingData) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.title}>Error</Text>
+        <Text style={styles.emptyText}>{error || 'No data available.'}</Text>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>{listingData.item?.name || name}</Text>
+      <ScrollView style={styles.scrollContainer}>
+        <View style={styles.card}>
+          {listingData.item?.main_image ? (
+            <Image source={{ uri: listingData.item.main_image }} style={styles.mainImage} />
+          ) : (
+            <View style={styles.placeholderImage}>
+              <Text>Image Placeholder</Text>
+            </View>
+          )}
+          <Text style={styles.trackingNumber}>{listingData.tracking_number}</Text>
+        </View>
+        <View style={[styles.card, styles.marginTop]}>
+          <Text style={styles.label}>Location: {listingData.unit?.name}</Text>
+          <Text style={styles.label}>Stock in: {moment(listingData.created_at).format('DD/MM/YYYY')}</Text>
+          <Text style={styles.label}>Last QR Scan Date: {listingData.last_print_date ? moment(listingData.last_print_date).format('DD/MM/YYYY') : 'N/A'}</Text>
+        </View>
+        {listingData.serial_number_logs?.length > 0 && (
+          <View style={[styles.card, styles.marginTop]}>
+            <Text style={styles.sectionTitle}>Logs ({listingData.serial_number_logs.length})</Text>
+            {listingData.serial_number_logs.map((item, idx) => (
+              <View key={idx} style={styles.logItem}>
+                <Text style={styles.logEvent}>{item.event_type}</Text>
+                {item.notes && <Text style={styles.logNotes}>{item.notes}</Text>}
+                <Text style={styles.logMetaText}>Date: {new Date(item.event_date).toLocaleDateString()}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+        <View style={styles.printButton}>
+          <PrintComponent
+            text={listingData.tracking_number}
+            isMultiple={false}
+            onPrintSuccess={onPrintSuccess}
+            onPrintError={onPrintError}
+          />
+        </View>
+      </ScrollView>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#272727', padding: 16 },
+  title: { color: 'white', fontSize: 20, textAlign: 'center', marginBottom: 16 },
+  scrollContainer: { flex: 1 },
+  card: { backgroundColor: '#121212', padding: 16, borderRadius: 8, marginBottom: 16 },
+  mainImage: { width: 343, height: 172, borderRadius: 8 },
+  placeholderImage: { width: '100%', height: 172, backgroundColor: '#333', justifyContent: 'center', alignItems: 'center', borderRadius: 8 },
+  trackingNumber: { color: 'white', fontSize: 20, fontWeight: '600', textAlign: 'center', marginTop: 10 },
+  label: { color: '#A4AFCC', fontSize: 16, marginTop: 8 },
+  marginTop: { marginTop: 16 },
+  sectionTitle: { color: 'white', fontSize: 18, fontWeight: 'bold', marginBottom: 8 },
+  logItem: { marginBottom: 12 },
+  logEvent: { color: 'white', fontWeight: 'bold', fontSize: 16 },
+  logNotes: { color: '#929DAB', fontSize: 14, marginTop: 4 },
+  logMetaText: { color: '#929DAB', fontSize: 14, marginTop: 4 },
+  emptyText: { color: '#ccc', fontSize: 16, textAlign: 'center', marginTop: 20 },
+  printButton: { marginTop: 16, alignItems: 'center' },
+});
+
+export default InventoryDetailLogScreen;
