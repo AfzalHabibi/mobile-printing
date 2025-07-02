@@ -7,6 +7,8 @@ interface PrintComponentProps {
   isMultiple?: boolean;
   onPrintSuccess?: () => void;
   onPrintError?: (err: string) => void;
+  sizeCm?: number; // for single print
+  sizeCmList?: number[]; // for multiple print
 }
 
 const PrintComponent: React.FC<PrintComponentProps> = ({
@@ -14,10 +16,22 @@ const PrintComponent: React.FC<PrintComponentProps> = ({
   isMultiple = false,
   onPrintSuccess,
   onPrintError,
+  sizeCm,
+  sizeCmList,
 }) => {
   const handlePrint = async () => {
     const qrList = Array.isArray(text) ? text : [text];
-    await printQRCodes(qrList, onPrintSuccess, onPrintError);
+    // Pass sizeCmList for multiple, or [sizeCm] for single
+    await printQRCodes(
+      qrList,
+      onPrintSuccess,
+      onPrintError,
+      Array.isArray(text)
+        ? sizeCmList
+        : sizeCm !== undefined
+          ? [sizeCm]
+          : undefined
+    );
   };
 
   return (

@@ -120,6 +120,7 @@ const InventoryDetailScreen = () => {
           isMultiple={false}
           onPrintSuccess={onPrintSuccess}
           onPrintError={onPrintError}
+          sizeCm={item.item?.tracking_number_size_cm}
         />
       </View>
     </View>
@@ -147,25 +148,17 @@ const InventoryDetailScreen = () => {
               />
               <Text style={styles.selectAllText}>Select All</Text>
             </View>
-            <TouchableOpacity
-              style={[
-                styles.printSelectedButton,
-                selectedItems.size === 0 && styles.printSelectedButtonDisabled,
-              ]}
-              onPress={() =>
-                selectedItems.size > 0 &&
-                PrintComponent &&
-                PrintComponent({
-                  text: Array.from(selectedItems),
-                  isMultiple: true,
-                  onPrintSuccess,
-                  onPrintError,
-                })
+            <PrintComponent
+              text={Array.from(selectedItems)}
+              isMultiple={true}
+              onPrintSuccess={onPrintSuccess}
+              onPrintError={onPrintError}
+              sizeCmList={
+                listingData
+                  .filter(item => selectedItems.has(item.tracking_number))
+                  .map(item => item.item?.tracking_number_size_cm ?? 2)
               }
-              disabled={selectedItems.size === 0}
-            >
-              <Text style={styles.printSelectedButtonText}>Print Selected</Text>
-            </TouchableOpacity>
+            />
           </View>
           <FlatList
             data={listingData}

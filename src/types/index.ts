@@ -18,6 +18,7 @@ export interface SerialNumber {
   short_tracking_number: string;
   item?: {
     name: string;
+    tracking_number_size_cm?: number; // <-- add this property
   };
 }
 

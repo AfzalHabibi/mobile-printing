@@ -39,7 +39,6 @@ const InventoryListScreen = () => {
       await removeToken();
       await removeUser();
       dispatch(logout());
-      navigation.navigate('Login');
       Toast.show({
         type: 'success',
         text1: 'Logout Success',
@@ -61,7 +60,7 @@ const InventoryListScreen = () => {
     >
       <View style={styles.itemContainer}>
         <Text style={styles.itemName}>{item.item.name}</Text>
-        <Text style={styles.arrow}>-></Text>
+        <Text style={styles.arrow}>-&gt;</Text>
       </View>
       <Text style={styles.detailText}>Unit: {item.unit.name}</Text>
       <Text style={styles.detailText}>Quantity: {item.quantity}</Text>

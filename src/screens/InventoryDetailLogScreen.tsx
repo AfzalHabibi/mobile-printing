@@ -92,7 +92,10 @@ const InventoryDetailLogScreen = () => {
           <View style={[styles.card, styles.marginTop]}>
             <Text style={styles.sectionTitle}>Logs ({listingData.serial_number_logs.length})</Text>
             {listingData.serial_number_logs.map((item, idx) => (
-              <View key={idx} style={styles.logItem}>
+              <View
+                key={`${listingData.tracking_number}-${item.event_type}-${item.event_date}-${idx}`}
+                style={styles.logItem}
+              >
                 <Text style={styles.logEvent}>{item.event_type}</Text>
                 {item.notes && <Text style={styles.logNotes}>{item.notes}</Text>}
                 <Text style={styles.logMetaText}>Date: {new Date(item.event_date).toLocaleDateString()}</Text>
