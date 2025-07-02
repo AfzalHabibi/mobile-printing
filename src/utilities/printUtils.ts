@@ -21,6 +21,7 @@ export const printQRCodes = async (
   onError?: (err: string) => void
 ) => {
   try {
+    await BLEPrinter.init(); // <-- Await initialization
     const printers = await BLEPrinter.getDeviceList();
     if (!printers.length) throw new Error("No printer found");
 

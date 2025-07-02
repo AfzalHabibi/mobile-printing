@@ -23,6 +23,7 @@ const printTightStickers = async () => {
   ];
 
   try {
+    await BLEPrinter.init(); // <-- Await initialization
     const printers = await BLEPrinter.getDeviceList();
     if (!printers.length) throw new Error("No printer found");
 
@@ -50,6 +51,7 @@ const printTightStickersMultiple = async () => {
   ];
 
   try {
+    await BLEPrinter.init(); // <-- Await initialization
     const printers = await BLEPrinter.getDeviceList();
     if (!printers.length) throw new Error("No printer found");
 

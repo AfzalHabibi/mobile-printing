@@ -12,7 +12,7 @@ import Toast from 'react-native-toast-message';
 
 const InventoryListScreen = () => {
   const dispatch = useDispatch();
-  const navigation = useNavigation();
+  const navigation = useNavigation<any>();
   const [listingData, setListingData] = useState<InventoryItem[]>([]);
   const isLoading = useSelector((state: RootState) => state.loading.status);
   const error = useSelector((state: RootState) => state.inventory.error);
@@ -117,6 +117,7 @@ const styles = StyleSheet.create({
   retryButton: { marginTop: 12, backgroundColor: '#ED602D', padding: 8, borderRadius: 8 },
   retryButtonText: { color: 'white', fontSize: 14, fontWeight: '600' },
   emptyText: { color: '#ccc', fontSize: 16, textAlign: 'center', marginTop: 20 },
+  printButton: { backgroundColor: '#ED602D', paddingVertical: 8, paddingHorizontal: 16, borderRadius: 5, marginLeft: 8 },
 });
 
 export default InventoryListScreen;

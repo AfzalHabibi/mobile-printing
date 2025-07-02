@@ -16,6 +16,9 @@ export interface SerialNumber {
   id: string;
   tracking_number: string;
   short_tracking_number: string;
+  item?: {
+    name: string;
+  };
 }
 
 export interface SerialNumberLog {

@@ -12,7 +12,7 @@ import { printQRCodes } from '../utilities/printUtils'; // <-- Add this import
 
 const InventoryDetailLogScreen = () => {
   const dispatch = useDispatch();
-  const route = useRoute();
+  const route = useRoute<any>();
   const { id, name } = route.params as { id: string; name: string };
   const [listingData, setListingData] = useState<SerialNumberDetail | null>(null);
   const isLoading = useSelector((state: RootState) => state.loading.status);

@@ -9,6 +9,7 @@ import Toast from 'react-native-toast-message';
 import * as Yup from 'yup';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { RootState } from '../redux/store';
+
 const validationSchema = Yup.object().shape({
   email: Yup.string().email('Invalid email format').required('Email is required'),
   password: Yup.string().min(6, 'Password must be at least 6 characters').required('Password is required'),
@@ -16,7 +17,7 @@ const validationSchema = Yup.object().shape({
 
 const LoginScreen = () => {
   const dispatch = useDispatch();
-  const navigation = useNavigation();
+  const navigation = useNavigation<any>();
   const [form, setForm] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const isLoading = useSelector((state: RootState) => state.loading.status);
@@ -61,9 +62,11 @@ const LoginScreen = () => {
       }
     } catch (validationErrors: any) {
       const newErrors: { email?: string; password?: string } = {};
-      validationErrors.inner.forEach((error: any) => {
-        newErrors[error.path] = error.message;
-      });
+      if (validationErrors.inner) {
+        validationErrors.inner.forEach((error: any) => {
+          newErrors[error.path] = error.message;
+        });
+      }
       setErrors(newErrors);
       Toast.show({
         type: 'error',

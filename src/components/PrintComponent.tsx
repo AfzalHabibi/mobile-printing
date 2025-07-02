@@ -15,9 +15,9 @@ const PrintComponent: React.FC<PrintComponentProps> = ({
   onPrintSuccess,
   onPrintError,
 }) => {
-  const handlePrint = () => {
+  const handlePrint = async () => {
     const qrList = Array.isArray(text) ? text : [text];
-    printQRCodes(qrList, onPrintSuccess, onPrintError);
+    await printQRCodes(qrList, onPrintSuccess, onPrintError);
   };
 
   return (
@@ -27,7 +27,7 @@ const PrintComponent: React.FC<PrintComponentProps> = ({
       style={{ padding: 8, opacity: (Array.isArray(text) ? text.length === 0 : !text) ? 0.5 : 1 }}
       accessibilityLabel={isMultiple ? 'Print Selected' : 'Print'}
     >
-      <Text>Print</Text>
+      <Text style={{ color: '#fff' }}>Print</Text>
     </TouchableOpacity>
   );
 };

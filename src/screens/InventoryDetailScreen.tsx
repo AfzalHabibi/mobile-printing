@@ -10,8 +10,8 @@ import PrintComponent from '../components/PrintComponent';
 
 const InventoryDetailScreen = () => {
   const dispatch = useDispatch();
-  const navigation = useNavigation();
-  const route = useRoute();
+  const navigation = useNavigation<any>();
+  const route = useRoute<any>();
   const { id, name, unitId } = route.params as { id: string; name: string; unitId: string };
   const [listingData, setListingData] = useState<SerialNumber[]>([]);
   const isLoading = useSelector((state: RootState) => state.loading.status);
@@ -39,6 +39,9 @@ const InventoryDetailScreen = () => {
     [dispatch, id, unitId, page, hasMore]
   );
 
+
+  console.log("listingData", listingData);
+  
   useEffect(() => {
     if (!id) {
       dispatch(setError('Invalid inventory ID'));
@@ -81,9 +84,6 @@ const InventoryDetailScreen = () => {
 
   const onPrintSuccess = () => {
     Alert.alert('Success', 'Printing completed successfully');
-    // Optionally clear selections after printing
-    // setSelectedItems(new Set());
-    // setIsSelectAll(false);
   };
 
   const onPrintError = (error: string) => {
@@ -105,7 +105,7 @@ const InventoryDetailScreen = () => {
           onPress={() =>
             navigation.navigate('InventoryDetailLog', {
               id: item.tracking_number,
-              name: item.item.name,
+              name: item.item?.name,
             })
           }
         >
@@ -113,6 +113,14 @@ const InventoryDetailScreen = () => {
           <Text style={styles.shortTrackingText}>{item.short_tracking_number}</Text>
         </TouchableOpacity>
         <Text style={styles.arrow}>-&gt;</Text>
+      </View>
+      <View style={styles.singlePrintButtonContainer}>
+        <PrintComponent
+          text={item.tracking_number}
+          isMultiple={false}
+          onPrintSuccess={onPrintSuccess}
+          onPrintError={onPrintError}
+        />
       </View>
     </View>
   );
@@ -130,27 +138,34 @@ const InventoryDetailScreen = () => {
       ) : (
         <>
           <View style={styles.controls}>
-            <Switch
-              value={isSelectAll}
-              onValueChange={toggleSelectAll}
-              trackColor={{ false: '#767577', true: '#ED602D' }}
-              thumbColor={isSelectAll ? '#fff' : '#f4f3f4'}
-            />
-            <Text style={styles.selectAllText}>Select All</Text>
-            <PrintComponent
-              text={Array.from(selectedItems)}
-              isMultiple={true}
-              onPrintSuccess={onPrintSuccess}
-              onPrintError={onPrintError}
-            />
-            {selectedItems.size > 0 && (
-              <PrintComponent
-                text={Array.from(selectedItems)[0]}
-                isMultiple={false}
-                onPrintSuccess={onPrintSuccess}
-                onPrintError={onPrintError}
+            <View style={styles.selectAllContainer}>
+              <Switch
+                value={isSelectAll}
+                onValueChange={toggleSelectAll}
+                trackColor={{ false: '#767577', true: '#ED602D' }}
+                thumbColor={isSelectAll ? '#fff' : '#f4f3f4'}
               />
-            )}
+              <Text style={styles.selectAllText}>Select All</Text>
+            </View>
+            <TouchableOpacity
+              style={[
+                styles.printSelectedButton,
+                selectedItems.size === 0 && styles.printSelectedButtonDisabled,
+              ]}
+              onPress={() =>
+                selectedItems.size > 0 &&
+                PrintComponent &&
+                PrintComponent({
+                  text: Array.from(selectedItems),
+                  isMultiple: true,
+                  onPrintSuccess,
+                  onPrintError,
+                })
+              }
+              disabled={selectedItems.size === 0}
+            >
+              <Text style={styles.printSelectedButtonText}>Print Selected</Text>
+            </TouchableOpacity>
           </View>
           <FlatList
             data={listingData}
@@ -185,7 +200,29 @@ const styles = StyleSheet.create({
   shortTrackingText: { color: '#A4AFCC', fontSize: 12, marginTop: 4 },
   arrow: { color: '#A4AFCC', fontSize: 18 },
   controls: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16, alignItems: 'center' },
+  selectAllContainer: { flexDirection: 'row', alignItems: 'center' },
   selectAllText: { color: '#A4AFCC', fontSize: 14, marginLeft: 8 },
+  printSelectedButton: {
+    backgroundColor: '#ED602D',
+    paddingVertical: 8,
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 8,
+  },
+  printSelectedButtonDisabled: {
+    backgroundColor: '#888',
+  },
+  printSelectedButtonText: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 16,
+  },
+  singlePrintButtonContainer: {
+    marginTop: 12,
+    alignItems: 'flex-end',
+  },
   errorContainer: { alignItems: 'center', marginTop: 16 },
   errorText: { color: '#ff4444', fontSize: 16, textAlign: 'center' },
   retryButton: { marginTop: 12, backgroundColor: '#ED602D', padding: 8, borderRadius: 8 },
