@@ -3,7 +3,7 @@ import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, StyleSheet }
 import { useDispatch, useSelector } from 'react-redux';
 import { getInventorys } from '../utilities/apiCall';
 import { setInventory, setError } from '../redux/slices/inventorySlice';
-import { logout } from '../redux/slices/authSlice';
+import { logout as logoutAction } from '../redux/slices/authSlice';
 import { removeToken, removeUser } from '../utilities/generalUtility';
 import { useNavigation } from '@react-navigation/native';
 import { RootState } from '../redux/store';
@@ -34,16 +34,19 @@ const InventoryListScreen = () => {
     getData();
   }, [getData]);
 
+  console.log("listingData", listingData);
   const handleLogout = async () => {
     try {
       await removeToken();
       await removeUser();
-      dispatch(logout());
+      dispatch(logoutAction());
+      dispatch(setInventory([])); // Clear inventory state after logout
       Toast.show({
         type: 'success',
         text1: 'Logout Success',
         text2: 'You have been logged out.',
       });
+      // Do NOT navigate manually to Login, let the navigator handle it
     } catch (err) {
       Toast.show({
         type: 'error',

@@ -23,12 +23,21 @@ export const getInventorys = async (dispatch: any) => {
   try {
     dispatch(setLoadingState(true));
     const response = await axiosInstance.get('/api/inventory');
-    console.log('Inventory Response:', response); // Debug log
     dispatch(setLoadingState(false));
-    if (response) return response;
+    // Log the actual data
+    console.log('Inventory Response:', response);
+    if (Array.isArray(response)) {
+      return response;
+    }
+    // If your API sometimes wraps the array in a .data property:
+    if (Array.isArray(response.data?.data)) {
+      return response.data.data;
+    }
+    return [];
   } catch (error) {
     dispatch(setLoadingState(false));
     console.error('Inventory Error:', error);
+    return [];
   }
 };
 
@@ -38,12 +47,25 @@ export const getInventory = async (dispatch: any, id: string, unitId: string, pa
     const response = await axiosInstance.get(
       `/api/inventory/paginated-serial-numbers/${id}?unitId=${unitId}&page=${page}&limit=${limit}`
     );
-    console.log('Serial Numbers Response:', response); // Debug log
     dispatch(setLoadingState(false));
-    if (response.success) return response?.data?.data?.serialNumbers;
+    // Log the actual data for debugging
+    console.log('Serial Numbers Response:', response.data);
+
+    // Ensure you return an array, not undefined
+    if (response.data && Array.isArray(response.data.data?.serialNumbers)) {
+      return response.data.data.serialNumbers;
+    }
+    if (response.data && Array.isArray(response.data.data)) {
+      return response.data.data;
+    }
+    if (Array.isArray(response.data)) {
+      return response.data;
+    }
+    return [];
   } catch (error) {
     dispatch(setLoadingState(false));
     console.error('Serial Numbers Error:', error);
+    return [];
   }
 };
 

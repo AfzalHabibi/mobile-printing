@@ -28,7 +28,6 @@ const LoginScreen = () => {
       const user = await getUser();
       if (token && user) {
         dispatch(setAuthenticated({ isAuthenticated: true, user }));
-        navigation.navigate('InventoryList');
       }
     };
     checkAuth();
@@ -46,7 +45,6 @@ const LoginScreen = () => {
       if (response) {
         const user = await getUser();
         dispatch(setAuthenticated({ isAuthenticated: true, user }));
-        navigation.navigate('InventoryList');
         Toast.show({
           type: 'success',
           text1: 'Login Success',
