@@ -39,9 +39,8 @@ const InventoryDetailScreen = () => {
     [dispatch, id, unitId, page, hasMore]
   );
 
-
   console.log("listingData", listingData);
-  
+
   useEffect(() => {
     if (!id) {
       dispatch(setError('Invalid inventory ID'));
@@ -112,7 +111,7 @@ const InventoryDetailScreen = () => {
           <Text style={styles.qrLabel}>{item.tracking_number}</Text>
           <Text style={styles.shortTrackingText}>{item.short_tracking_number}</Text>
         </TouchableOpacity>
-        <Text style={styles.arrow}>-&gt;</Text>
+        <Text style={styles.arrow}>-></Text>
       </View>
       <View style={styles.singlePrintButtonContainer}>
         <PrintComponent
@@ -120,7 +119,7 @@ const InventoryDetailScreen = () => {
           isMultiple={false}
           onPrintSuccess={onPrintSuccess}
           onPrintError={onPrintError}
-          sizeCm={item.item?.tracking_number_size_cm}
+          sizeCm={item.item?.tracking_number_size_cm || 2.5}
         />
       </View>
     </View>
@@ -156,7 +155,7 @@ const InventoryDetailScreen = () => {
               sizeCmList={
                 listingData
                   .filter(item => selectedItems.has(item.tracking_number))
-                  .map(item => item.item?.tracking_number_size_cm ?? 2)
+                  .map(item => item.item?.tracking_number_size_cm ?? 2.5)
               }
             />
           </View>
@@ -214,7 +213,8 @@ const styles = StyleSheet.create({
   },
   singlePrintButtonContainer: {
     marginTop: 12,
-    alignItems: 'flex-end',
+    alignItems: 'flex-start',
+    marginLeft: 20, // Left margin
   },
   errorContainer: { alignItems: 'center', marginTop: 16 },
   errorText: { color: '#ff4444', fontSize: 16, textAlign: 'center' },

@@ -1,5 +1,5 @@
 import React from 'react';
-import {Text, TouchableOpacity } from 'react-native';
+import { Text, TouchableOpacity } from 'react-native';
 import { printQRCodes } from '../utilities/printUtils';
 
 interface PrintComponentProps {
@@ -30,7 +30,7 @@ const PrintComponent: React.FC<PrintComponentProps> = ({
         ? sizeCmList
         : sizeCm !== undefined
           ? [sizeCm]
-          : undefined
+          : [2.5]
     );
   };
 
