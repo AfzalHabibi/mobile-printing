@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, StyleSheet, ScrollView } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { getInventorys } from '../utilities/apiCall';
 import { setInventory, setError } from '../redux/slices/inventorySlice';
@@ -9,6 +9,7 @@ import { useNavigation } from '@react-navigation/native';
 import { RootState } from '../redux/store';
 import { InventoryItem } from '../types';
 import Toast from 'react-native-toast-message';
+import AppHeader from '../components/AppHeader';
 
 const InventoryListScreen = () => {
   const dispatch = useDispatch();
@@ -71,40 +72,32 @@ const InventoryListScreen = () => {
   );
 
   return (
-    <View style={styles.container}>
-       <View style={styles.header}>
-        <Text style={styles.title}>Inventory</Text>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <TouchableOpacity style={styles.printButton} onPress={() => navigation.navigate('StaticPrint')}>
-            <Text style={styles.logoutButtonText}>Static Print</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-            <Text style={styles.logoutButtonText}>Logout</Text>
-          </TouchableOpacity>
-        </View>
+    <ScrollView style={{ flex: 1 }}>
+      <AppHeader title="Inventory" showBackButton={false} parentScreen="Inventory" />
+      <View style={styles.container}>
+        {error ? (
+          <View style={styles.errorContainer}>
+            <Text style={styles.errorText}>{error}</Text>
+            <TouchableOpacity style={styles.retryButton} onPress={getData}>
+              <Text style={styles.retryButtonText}>Retry</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <FlatList
+            data={listingData}
+            renderItem={renderItem}
+            keyExtractor={(item) => item.item_id}
+            ListEmptyComponent={!isLoading && listingData.length === 0 ? <Text style={styles.emptyText}>No inventory available</Text> : null}
+            ListFooterComponent={isLoading ? <ActivityIndicator size="large" color="#ED602D" /> : null}
+          />
+        )}
       </View>
-      {error ? (
-        <View style={styles.errorContainer}>
-          <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={getData}>
-            <Text style={styles.retryButtonText}>Retry</Text>
-          </TouchableOpacity>
-        </View>
-      ) : (
-        <FlatList
-          data={listingData}
-          renderItem={renderItem}
-          keyExtractor={(item) => item.item_id}
-          ListEmptyComponent={!isLoading && listingData.length === 0 ? <Text style={styles.emptyText}>No inventory available</Text> : null}
-          ListFooterComponent={isLoading ? <ActivityIndicator size="large" color="#ED602D" /> : null}
-        />
-      )}
-    </View>
+    </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#272727', padding: 16 },
+  container: { flex: 1, padding: 16 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
   title: { color: 'white', fontSize: 20, fontWeight: '700' },
   logoutButton: { backgroundColor: '#ED602D', paddingVertical: 8, paddingHorizontal: 16, borderRadius: 5 },

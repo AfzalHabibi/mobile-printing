@@ -68,6 +68,7 @@ const InventoryDetailLogScreen = () => {
       </View>
     );
   }
+  console.log("listingData in log", listingData);
 
   return (
     <View style={styles.container}>
