@@ -69,6 +69,7 @@ const InventoryDetailLogScreen = () => {
     );
   }
   console.log("listingData in log", listingData);
+  console.log("listingData Childres", listingData.children);
 
   return (
     <View style={styles.container}>
@@ -110,6 +111,19 @@ const InventoryDetailLogScreen = () => {
             isMultiple={false}
             onPrintSuccess={onPrintSuccess}
             onPrintError={onPrintError}
+          />
+
+          <PrintComponent
+            text="Print With Parts"
+            isMultiple={true}
+            onPrintSuccess={onPrintSuccess}
+            onPrintError={onPrintError}
+            sizeCmList={
+              listingData.children.map(child => ({
+                tracking_number: child.tracking_number,
+                size_cm: child.item?.tracking_number_size_cm ?? 2.5,
+              }))
+            }
           />
         </View>
       </ScrollView>
