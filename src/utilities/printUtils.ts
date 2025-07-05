@@ -28,7 +28,7 @@ const DEFAULT_PAPER_WIDTH_CM = 5.08; // 2-inch paper
 const STICKER_SPACING_DOTS = 0; // No extra spacing between stickers
 
 export const generatePerfectQR = (
-  text: string,
+  sr_number: string,
   sizeCm: number,
   paperWidthCm: number = 5.08,
   textAlign: 'left' | 'center' | 'right' = 'left',
@@ -58,8 +58,8 @@ export const generatePerfectQR = (
     verticalFeed, // Top spacing
     '\x1B\x33\x00', // Min line spacing
     '\x1D\x28\x6B' + 
-      String.fromCharCode(text.length + 3) + '\x00' +
-      '\x31\x50\x30' + text, // Store QR
+      String.fromCharCode(sr_number.length + 3) + '\x00' +
+      '\x31\x50\x30' + sr_number, // Store QR
     setQRSize, // Set module size
     '\x1D\x28\x6B\x03\x00\x31\x45\x30', // Set error correction
     '\x1D\x28\x6B\x03\x00\x31\x51\x30', // Print QR

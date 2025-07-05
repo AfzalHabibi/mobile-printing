@@ -115,7 +115,9 @@ const InventoryDetailScreen = () => {
       </View>
       <View style={styles.singlePrintButtonContainer}>
         <PrintComponent
-          text={item.tracking_number}
+          key={item.tracking_number}
+          buttonText="Print QR"
+          sr_number={item.tracking_number}
           isMultiple={false}
           onPrintSuccess={onPrintSuccess}
           onPrintError={onPrintError}
@@ -148,8 +150,9 @@ const InventoryDetailScreen = () => {
               <Text style={styles.selectAllText}>Select All</Text>
             </View>
             <PrintComponent
-              text={Array.from(selectedItems)}
+              sr_number={Array.from(selectedItems)}
               isMultiple={true}
+              buttonText="Print Selected"
               onPrintSuccess={onPrintSuccess}
               onPrintError={onPrintError}
               sizeCmList={

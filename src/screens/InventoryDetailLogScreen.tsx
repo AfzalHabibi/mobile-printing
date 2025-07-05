@@ -106,25 +106,44 @@ const InventoryDetailLogScreen = () => {
           </View>
         )}
         <View style={styles.printButton}>
+          {/* Print main tracking number only */}
           <PrintComponent
-            text={listingData.tracking_number}
+            buttonText="Print Main QR"
+            key={listingData.tracking_number} 
+            sr_number={listingData.tracking_number}
             isMultiple={false}
             onPrintSuccess={onPrintSuccess}
             onPrintError={onPrintError}
           />
-
-          <PrintComponent
-            text="Print With Parts"
-            isMultiple={true}
-            onPrintSuccess={onPrintSuccess}
-            onPrintError={onPrintError}
-            sizeCmList={
-              listingData.children.map(child => ({
-                tracking_number: child.tracking_number,
-                size_cm: child.item?.tracking_number_size_cm ?? 2.5,
-              }))
-            }
-          />
+          {/* Print main tracking number + children, only if children exist */}
+          {Array.isArray(listingData.children) && listingData.children.length > 0 && (
+            <PrintComponent
+            buttonText="Print With Parts"
+            key={`${listingData.tracking_number}-children`}
+              sr_number={[
+          listingData.tracking_number,
+          ...(
+            listingData.children
+              .slice()
+              .sort((a, b) => (a?.tracking_number_size_cm ?? 1.5) - (b?.tracking_number_size_cm ?? 1.5))
+              .map(child => child?.tracking_number)
+              .filter(Boolean)
+          )
+              ]}
+              isMultiple={true}
+              onPrintSuccess={onPrintSuccess}
+              onPrintError={onPrintError}
+              sizeCmList={[
+          1.5,
+          ...(
+            listingData.children
+              .slice()
+              .sort((a, b) => (a?.tracking_number_size_cm ?? 1.5) - (b?.tracking_number_size_cm ?? 1.5))
+              .map(child => child?.tracking_number_size_cm ?? 1.5)
+          )
+              ]}
+            />
+          )}
         </View>
       </ScrollView>
     </View>
@@ -147,7 +166,7 @@ const styles = StyleSheet.create({
   logNotes: { color: '#929DAB', fontSize: 14, marginTop: 4 },
   logMetaText: { color: '#929DAB', fontSize: 14, marginTop: 4 },
   emptyText: { color: '#ccc', fontSize: 16, textAlign: 'center', marginTop: 20 },
-  printButton: { marginTop: 16, alignItems: 'center' },
+  printButton: {flexDirection:"row", marginTop: 16, alignItems: 'center',gap: 10, justifyContent: 'center' },
 });
 
 export default InventoryDetailLogScreen;

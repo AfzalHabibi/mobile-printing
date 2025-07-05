@@ -5,7 +5,8 @@ import { RootState } from '../redux/store';
 import { printQRCodes } from '../utilities/printUtils';
 
 interface PrintComponentProps {
-  text: string | string[];
+  sr_number: string | string[];
+  buttonText?: string;
   isMultiple?: boolean;
   onPrintSuccess?: () => void;
   onPrintError?: (err: string) => void;
@@ -14,7 +15,8 @@ interface PrintComponentProps {
 }
 
 const PrintComponent: React.FC<PrintComponentProps> = ({
-  text,
+  sr_number,
+  buttonText = 'Print',
   isMultiple = false,
   onPrintSuccess,
   onPrintError,
@@ -27,8 +29,8 @@ const PrintComponent: React.FC<PrintComponentProps> = ({
   );
 
   const handlePrint = async () => {
-    const qrList = Array.isArray(text) ? text : [text];
-    const sizes = Array.isArray(text)
+    const qrList = Array.isArray(sr_number) ? sr_number : [sr_number];
+    const sizes = Array.isArray(sr_number)
       ? sizeCmList
       : sizeCm !== undefined
         ? [sizeCm]
@@ -47,7 +49,7 @@ const PrintComponent: React.FC<PrintComponentProps> = ({
     );
   };
 
-  const isDisabled = Array.isArray(text) ? text.length === 0 : !text;
+  const isDisabled = Array.isArray(sr_number) ? sr_number.length === 0 : !sr_number;
 
   return (
     <TouchableOpacity
@@ -65,6 +67,7 @@ const PrintComponent: React.FC<PrintComponentProps> = ({
       accessibilityLabel={isMultiple ? 'Print Selected QRs' : 'Print QR'}
     >
       <Text style={{ color: '#fff', fontWeight: 'bold' }}>
+        {buttonText}
         {isMultiple ? 'Print Selected' : 'Print'}
       </Text>
     </TouchableOpacity>
