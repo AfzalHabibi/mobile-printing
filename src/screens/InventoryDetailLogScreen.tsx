@@ -69,6 +69,7 @@ const InventoryDetailLogScreen = () => {
       </View>
     );
   }
+  console.log("listingData log detial page ", listingData);
 
   return (
     <View style={styles.container}>
@@ -115,33 +116,33 @@ const InventoryDetailLogScreen = () => {
             sizeCm={listingData?.item?.tracking_number_size_cm || 1}
           />
           {/* Print main tracking number + children, only if children exist */}
-            {Array.isArray(listingData.children) && listingData.children.length > 0 && (
+          {Array.isArray(listingData.children) && listingData.children.length > 0 && (
             <PrintComponent
               buttonText="Print With Parts"
               key={`with-parts-${listingData.tracking_number}`}
               sr_number={[
-              listingData.short_tracking_number,
-              ...(
-                listingData.children
-                .slice()
-                .sort((a, b) => (a.tracking_number_size_cm ?? 1) - (b.tracking_number_size_cm ?? 1))
-                .map(child => child.short_tracking_number)
-                .filter(Boolean)
-              )
+                listingData.short_tracking_number,
+                ...(
+                  listingData.children
+                    .slice()
+                    .sort((a, b) => (b?.item?.tracking_number_size_cm ?? 1) - (a?.item?.tracking_number_size_cm ?? 1))
+                    .map(child => child.short_tracking_number)
+                    .filter(Boolean)
+                )
               ]}
               onPrintSuccess={onPrintSuccess}
               onPrintError={onPrintError}
               sizeCmList={[
-              listingData?.item?.tracking_number_size_cm || 1,
-              ...(
-                listingData.children
-                .slice()
-                .sort((a, b) => (a.tracking_number_size_cm ?? 1) - (b.tracking_number_size_cm ?? 1))
-                .map(child => child.tracking_number_size_cm ?? 1)
-              )
+                listingData?.item?.tracking_number_size_cm || 1,
+                ...(
+                  listingData.children
+                    .slice()
+                    .sort((a, b) => (b?.item?.tracking_number_size_cm ?? 1) - (a?.item?.tracking_number_size_cm ?? 1))
+                    .map(child => child?.item?.tracking_number_size_cm ?? 1)
+                )
               ]}
             />
-            )}
+          )}
         </View>
       </ScrollView>
     </View>

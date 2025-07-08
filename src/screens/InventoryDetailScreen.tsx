@@ -93,10 +93,10 @@ const InventoryDetailScreen = () => {
     <View style={styles.qrContainer}>
       <View style={styles.itemRow}>
         <Switch
-          value={selectedItems.has(item.tracking_number)}
-          onValueChange={() => toggleItem(item.tracking_number)}
+          value={selectedItems.has(item.short_tracking_number)}
+          onValueChange={() => toggleItem(item.short_tracking_number)}
           trackColor={{ false: '#767577', true: '#ED602D' }}
-          thumbColor={selectedItems.has(item.tracking_number) ? '#fff' : '#f4f3f4'}
+          thumbColor={selectedItems.has(item.short_tracking_number) ? '#fff' : '#f4f3f4'}
         />
         <View
           style={styles.itemContent}>
@@ -107,7 +107,7 @@ const InventoryDetailScreen = () => {
           style={styles.arrow_link}
           onPress={() =>
             navigation.navigate('InventoryDetailLog', {
-              id: item.tracking_number,
+              id: item.short_tracking_number,
               name: item.item?.name,
             })
           }
@@ -157,7 +157,7 @@ const InventoryDetailScreen = () => {
             </View>
             <PrintComponent
               sr_number={Array.from(selectedItems).map(trackingNumber => {
-                const found = listingData.find(item => item.tracking_number === trackingNumber);
+                const found = listingData.find(item => item.short_tracking_number === trackingNumber);
                 return found?.short_tracking_number || '';
               }).filter(Boolean)}
               buttonText="Print Selected"
@@ -165,7 +165,7 @@ const InventoryDetailScreen = () => {
               onPrintError={onPrintError}
               sizeCmList={
                 Array.from(selectedItems).map(trackingNumber => {
-                  const found = listingData.find(item => item.tracking_number === trackingNumber);
+                  const found = listingData.find(item => item.short_tracking_number === trackingNumber);
                   return found?.tracking_number_size_cm || found?.item?.tracking_number_size_cm || 1;
                 })
               }
