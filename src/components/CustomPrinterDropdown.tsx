@@ -13,7 +13,7 @@ import {
 import Feather from 'react-native-vector-icons/Feather';
 import { BLEPrinter } from 'react-native-thermal-receipt-printer';
 import { useDispatch, useSelector } from 'react-redux';
-import { setPrinterId, setPaperWidth, setTextAlignment, setError } from '../redux/slices/printerSlice';
+import { setPrinterId, setPaperWidth, setTextAlignment, setError, setQrSpacingMm, setZoomFactor } from '../redux/slices/printerSlice';
 
 interface PrinterItem {
   label: string;
@@ -46,6 +46,8 @@ const CustomPrinterDropdown: React.FC = () => {
   const [localAlignment, setLocalAlignment] = useState<AlignmentItem | null>(
     textAlignment ? { label: textAlignment.charAt(0).toUpperCase() + textAlignment.slice(1), value: textAlignment } : null
   );
+  const [localQrSpacing, setLocalQrSpacing] = useState<string>(paperWidth?.toString() || '0');
+  const [localZoomFactor, setLocalZoomFactor] = useState<string>(textAlignment?.toString() || '1');
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
   const alignmentOptions: AlignmentItem[] = [
@@ -97,6 +99,22 @@ const CustomPrinterDropdown: React.FC = () => {
     }
   };
 
+  const handleQrSpacingChange = (text: string) => {
+    setLocalQrSpacing(text);
+    const mm = parseFloat(text);
+    if (!isNaN(mm) && mm >= 0) {
+      dispatch(setQrSpacingMm(mm));
+    }
+  };
+
+  const handleZoomFactorChange = (text: string) => {
+    setLocalZoomFactor(text);
+    const factor = parseFloat(text);
+    if (!isNaN(factor) && factor > 0) {
+      dispatch(setZoomFactor(factor));
+    }
+  };
+
   const handleSave = () => {
     // Dispatch current values to Redux store
     if (printerId) {
@@ -110,6 +128,14 @@ const CustomPrinterDropdown: React.FC = () => {
     }
     if (localAlignment) {
       dispatch(setTextAlignment(localAlignment.value));
+    }
+    if (localQrSpacing) {
+      const mm = parseFloat(localQrSpacing);
+      if (!isNaN(mm) && mm >= 0) dispatch(setQrSpacingMm(mm));
+    }
+    if (localZoomFactor) {
+      const factor = parseFloat(localZoomFactor);
+      if (!isNaN(factor) && factor > 0) dispatch(setZoomFactor(factor));
     }
     // Show confirmation message
     setSaveMessage('Settings saved!');
@@ -241,6 +267,28 @@ const CustomPrinterDropdown: React.FC = () => {
           </View>
         </TouchableWithoutFeedback>
       </Modal>
+
+      {/* QR Spacing */}
+      <Text style={styles.label}>QR Spacing (mm)</Text>
+      <TextInput
+        style={styles.input}
+        value={localQrSpacing}
+        onChangeText={handleQrSpacingChange}
+        keyboardType="numeric"
+        placeholder="Enter spacing (e.g., 5)"
+        placeholderTextColor="#999"
+      />
+
+      {/* Zoom Factor */}
+      <Text style={styles.label}>Zoom Factor</Text>
+      <TextInput
+        style={styles.input}
+        value={localZoomFactor}
+        onChangeText={handleZoomFactorChange}
+        keyboardType="numeric"
+        placeholder="e.g. 1 (default), 0.8, 1.2"
+        placeholderTextColor="#999"
+      />
 
       {/* Save Button */}
       <TouchableOpacity

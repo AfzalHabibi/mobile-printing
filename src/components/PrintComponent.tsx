@@ -22,7 +22,7 @@ const PrintComponent: React.FC<PrintComponentProps> = ({
   sizeCmList,
 }) => {
   // 🔁 Access printer settings from Redux
-  const { printerId, paperWidth, textAlignment } = useSelector(
+  const { printerId, paperWidth, textAlignment, qrSpacingMm, zoomFactor } = useSelector(
     (state: RootState) => state.printer
   );
 
@@ -43,6 +43,8 @@ const PrintComponent: React.FC<PrintComponentProps> = ({
         printerId: printerId ?? undefined,
         paperWidth: paperWidth ?? undefined,
         textAlignment: textAlignment ?? undefined,
+        qrSpacingMm: qrSpacingMm ?? 0,
+        zoomFactor: zoomFactor ?? 1,
       }
     );
   };

@@ -3,6 +3,9 @@ import { BLEPrinter } from 'react-native-thermal-receipt-printer';
 // Helper: Convert cm to printer dots (pixels) for 203 DPI
 const cmToDots = (cm: number) => Math.round((cm / 2.54) * 203);
 
+// Helper: Convert mm to dots (pixels) for 203 DPI
+const mmToDots = (mm: number) => Math.round((mm / 25.4) * 203);
+
 // Helper: Map dots to QR module size (1-16)
 const dotsToQRModuleSize = (dots: number) => {
   if (dots < 40) return 1;
@@ -13,7 +16,7 @@ const dotsToQRModuleSize = (dots: number) => {
   if (dots < 240) return 10;
   if (dots < 280) return 12;
   if (dots < 320) return 14;
-  return 16;
+  return 16
 };
 
 // Helper: Generate blank lines for vertical centering
@@ -23,7 +26,6 @@ const getVerticalPadding = (paperHeightDots: number, qrSizeDots: number) => {
   return '\x1B\x33\x18' + '\n'.repeat(padLines); // Set line spacing to 24/203 inches
 };
 
-const DEFAULT_PAPER_HEIGHT_DOTS = 203;
 const DEFAULT_PAPER_WIDTH_CM = 5.08; // 2-inch paper
 const STICKER_SPACING_DOTS = 0; // No extra spacing between stickers
 
@@ -32,10 +34,20 @@ export const generatePerfectQR = (
   sizeCm: number,
   paperWidthCm: number = 5.08,
   textAlign: 'left' | 'center' | 'right' = 'left',
-  paperHeightDots: number = 0 // Default height in dots (can be adjusted)
+  paperHeightDots: number = 0, // Default height in dots (can be adjusted)
+  qrSpacingMm: number = 0,
+  zoomFactor: number = 1
 ) => {
-  const qrSizeDots = cmToDots(sizeCm);
-  paperHeightDots = qrSizeDots + 30; 
+  // Apply zoom factor to size
+  const zoomedSizeCm = sizeCm * zoomFactor;
+  const qrSizeDots = cmToDots(zoomedSizeCm);
+
+  // Calculate spacing in dots
+  const spacingDots = mmToDots(qrSpacingMm);
+
+  // Height = QR size + spacing
+  paperHeightDots = qrSizeDots + spacingDots;
+
   const qrModuleSize = dotsToQRModuleSize(qrSizeDots);
 
   // ESC/POS alignment codes
@@ -81,6 +93,8 @@ export const printQRCodes = async (
     printerId?: string;
     paperWidth?: number; // cm
     textAlignment?: 'left' | 'center' | 'right';
+    qrSpacingMm?: number;
+    zoomFactor?: number;
   }
 ) => {
   try {
@@ -98,12 +112,14 @@ export const printQRCodes = async (
     for (let i = 0; i < qrList.length; i++) {
       const qr = qrList[i];
       const sizeCm = sizeCmList && sizeCmList[i] ? sizeCmList[i] : 1;
-      console.log(`Printing QR: ${qr} with size: ${sizeCm} cm`);
       const command = generatePerfectQR(
         qr,
-        sizeCm, // Convert cm to dots (20 dots/cm)
+        sizeCm,
         settings?.paperWidth ?? DEFAULT_PAPER_WIDTH_CM,
-        settings?.textAlignment ?? 'left'
+        settings?.textAlignment ?? 'left',
+        0,
+        settings?.qrSpacingMm ?? 0,
+        settings?.zoomFactor ?? 1
       );
       await BLEPrinter.printBill(command);
       await new Promise(res => setTimeout(res, 1000));

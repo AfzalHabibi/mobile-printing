@@ -5,12 +5,16 @@ interface PrinterSlice {
   paperWidth: number | null;
   textAlignment: 'left' | 'center' | 'right' | null;
   error: string | null;
+  qrSpacingMm: number | null;
+  zoomFactor: number | null;
 }
 
 const initialState: PrinterSlice = {
   printerId: null,
   paperWidth: null,
   textAlignment: null,
+  qrSpacingMm: null,
+  zoomFactor: null,
   error: null,
 };
 
@@ -30,11 +34,19 @@ const printerSlice = createSlice({
       state.textAlignment = action.payload;
       state.error = null;
     },
+    setQrSpacingMm: (state, action: PayloadAction<number>) => {
+      state.qrSpacingMm = action.payload;
+      state.error = null;
+    },
+    setZoomFactor: (state, action: PayloadAction<number>) => {
+      state.zoomFactor = action.payload;
+      state.error = null;
+    },
     setError: (state, action: PayloadAction<string>) => {
       state.error = action.payload;
     },
   },
 });
 
-export const { setPrinterId, setPaperWidth, setTextAlignment, setError } = printerSlice.actions;
+export const { setPrinterId, setPaperWidth, setTextAlignment, setQrSpacingMm, setZoomFactor, setError } = printerSlice.actions;
 export default printerSlice.reducer;
