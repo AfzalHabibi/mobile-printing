@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, Image, ScrollView, StyleSheet, Alert } from 'react-native';
+import { View, Text, Image, ScrollView, StyleSheet, Alert, ActivityIndicator } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { searchBySerialNumber } from '../utilities/apiCall';
 import { useRoute } from '@react-navigation/native';
@@ -54,8 +54,9 @@ const InventoryDetailLogScreen = () => {
   if (isLoading) {
     return (
       <View style={styles.container}>
-        <Text style={styles.title}>Loading...</Text>
-        <Text style={styles.emptyText}>Loading data...</Text>
+        <View style={styles.loaderContainer}>
+          <ActivityIndicator size="large" color="#ED602D" />
+        </View>
       </View>
     );
   }
@@ -68,8 +69,6 @@ const InventoryDetailLogScreen = () => {
       </View>
     );
   }
-  console.log("listingData in log", listingData);
-  console.log("listingData Childres", listingData.children);
 
   return (
     <View style={styles.container}>
@@ -109,41 +108,40 @@ const InventoryDetailLogScreen = () => {
           {/* Print main tracking number only */}
           <PrintComponent
             buttonText="Print Main QR"
-            key={listingData.tracking_number} 
-            sr_number={listingData.tracking_number}
-            isMultiple={false}
+            key={`main-${listingData.tracking_number}`}
+            sr_number={listingData.short_tracking_number}
             onPrintSuccess={onPrintSuccess}
             onPrintError={onPrintError}
+            sizeCm={listingData?.item?.tracking_number_size_cm || 1}
           />
           {/* Print main tracking number + children, only if children exist */}
-          {Array.isArray(listingData.children) && listingData.children.length > 0 && (
+            {Array.isArray(listingData.children) && listingData.children.length > 0 && (
             <PrintComponent
-            buttonText="Print With Parts"
-            key={`${listingData.tracking_number}-children`}
+              buttonText="Print With Parts"
+              key={`with-parts-${listingData.tracking_number}`}
               sr_number={[
-          listingData.tracking_number,
-          ...(
-            listingData.children
-              .slice()
-              .sort((a, b) => (a?.tracking_number_size_cm ?? 1.5) - (b?.tracking_number_size_cm ?? 1.5))
-              .map(child => child?.tracking_number)
-              .filter(Boolean)
-          )
+              listingData.short_tracking_number,
+              ...(
+                listingData.children
+                .slice()
+                .sort((a, b) => (a.tracking_number_size_cm ?? 1) - (b.tracking_number_size_cm ?? 1))
+                .map(child => child.short_tracking_number)
+                .filter(Boolean)
+              )
               ]}
-              isMultiple={true}
               onPrintSuccess={onPrintSuccess}
               onPrintError={onPrintError}
               sizeCmList={[
-          1.5,
-          ...(
-            listingData.children
-              .slice()
-              .sort((a, b) => (a?.tracking_number_size_cm ?? 1.5) - (b?.tracking_number_size_cm ?? 1.5))
-              .map(child => child?.tracking_number_size_cm ?? 1.5)
-          )
+              listingData?.item?.tracking_number_size_cm || 1,
+              ...(
+                listingData.children
+                .slice()
+                .sort((a, b) => (a.tracking_number_size_cm ?? 1) - (b.tracking_number_size_cm ?? 1))
+                .map(child => child.tracking_number_size_cm ?? 1)
+              )
               ]}
             />
-          )}
+            )}
         </View>
       </ScrollView>
     </View>
@@ -166,7 +164,8 @@ const styles = StyleSheet.create({
   logNotes: { color: '#929DAB', fontSize: 14, marginTop: 4 },
   logMetaText: { color: '#929DAB', fontSize: 14, marginTop: 4 },
   emptyText: { color: '#ccc', fontSize: 16, textAlign: 'center', marginTop: 20 },
-  printButton: {flexDirection:"row", marginTop: 16, alignItems: 'center',gap: 10, justifyContent: 'center' },
+  printButton: { flexDirection: "row", marginTop: 16, alignItems: 'center', gap: 10, justifyContent: 'center' },
+  loaderContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', minHeight: 200 },
 });
 
 export default InventoryDetailLogScreen;

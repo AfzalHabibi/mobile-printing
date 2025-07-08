@@ -7,7 +7,6 @@ import { printQRCodes } from '../utilities/printUtils';
 interface PrintComponentProps {
   sr_number: string | string[];
   buttonText?: string;
-  isMultiple?: boolean;
   onPrintSuccess?: () => void;
   onPrintError?: (err: string) => void;
   sizeCm?: number; // For single QR
@@ -17,7 +16,6 @@ interface PrintComponentProps {
 const PrintComponent: React.FC<PrintComponentProps> = ({
   sr_number,
   buttonText = 'Print',
-  isMultiple = false,
   onPrintSuccess,
   onPrintError,
   sizeCm,
@@ -34,7 +32,7 @@ const PrintComponent: React.FC<PrintComponentProps> = ({
       ? sizeCmList
       : sizeCm !== undefined
         ? [sizeCm]
-        : [2.5]; // Default fallback
+        : [1]; // Default fallback
 
     await printQRCodes(
       qrList,
@@ -42,9 +40,9 @@ const PrintComponent: React.FC<PrintComponentProps> = ({
       onPrintError,
       sizes,
       {
-        printerId,
-        paperWidth,
-        textAlignment,
+        printerId: printerId ?? undefined,
+        paperWidth: paperWidth ?? undefined,
+        textAlignment: textAlignment ?? undefined,
       }
     );
   };
@@ -64,11 +62,10 @@ const PrintComponent: React.FC<PrintComponentProps> = ({
         alignItems: 'center',
         justifyContent: 'center',
       }}
-      accessibilityLabel={isMultiple ? 'Print Selected QRs' : 'Print QR'}
+      accessibilityLabel={buttonText}
     >
       <Text style={{ color: '#fff', fontWeight: 'bold' }}>
         {buttonText}
-        {isMultiple ? 'Print Selected' : 'Print'}
       </Text>
     </TouchableOpacity>
   );

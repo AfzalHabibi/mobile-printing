@@ -118,6 +118,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
 };
 const styles = StyleSheet.create({
   header: {
+    width: '100%',
     flexDirection: 'row',
     justifyContent: 'space-between',
     padding: 16,

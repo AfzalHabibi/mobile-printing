@@ -58,41 +58,51 @@ const InventoryListScreen = () => {
   };
 
   const renderItem = ({ item }: { item: InventoryItem }) => (
-    <TouchableOpacity
-      style={styles.card}
-      onPress={() => navigation.navigate('InventoryDetail', { id: item.item_id, name: item.item.name, unitId: item.unit_id })}
-    >
+    <View style={styles.card}>
       <View style={styles.itemContainer}>
         <Text style={styles.itemName}>{item.item.name}</Text>
-        <Text style={styles.arrow}>-&gt;</Text>
+        <TouchableOpacity
+          style={styles.arrow_link}
+          onPress={() => navigation.navigate('InventoryDetail', { id: item.item_id, name: item.item.name, unitId: item.unit_id })}
+        >
+          <Text style={styles.arrow}>&#8594;</Text>
+        </TouchableOpacity>
       </View>
       <Text style={styles.detailText}>Unit: {item.unit.name}</Text>
       <Text style={styles.detailText}>Quantity: {item.quantity}</Text>
-    </TouchableOpacity>
+    </View>
   );
 
   return (
-    <ScrollView style={{ flex: 1 }}>
+    <View style={{ flex: 1 }}>
       <AppHeader title="Inventory" showBackButton={false} parentScreen="Inventory" />
-      <View style={styles.container}>
-        {error ? (
-          <View style={styles.errorContainer}>
-            <Text style={styles.errorText}>{error}</Text>
-            <TouchableOpacity style={styles.retryButton} onPress={getData}>
-              <Text style={styles.retryButtonText}>Retry</Text>
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <FlatList
-            data={listingData}
-            renderItem={renderItem}
-            keyExtractor={(item) => item.item_id}
-            ListEmptyComponent={!isLoading && listingData.length === 0 ? <Text style={styles.emptyText}>No inventory available</Text> : null}
-            ListFooterComponent={isLoading ? <ActivityIndicator size="large" color="#ED602D" /> : null}
-          />
-        )}
-      </View>
-    </ScrollView>
+      <FlatList
+        data={listingData}
+        renderItem={renderItem}
+        keyExtractor={(item, index) => `${item.item_id}-${index}`}
+        ListEmptyComponent={
+          !isLoading && listingData.length === 0 ? (
+            <Text style={styles.emptyText}>No inventory available</Text>
+          ) : null
+        }
+        ListFooterComponent={null}
+        contentContainerStyle={{ padding: 16, flexGrow: 1 }}
+        ListHeaderComponentStyle={{ marginBottom: 16 }}
+      />
+      {isLoading && (
+        <View style={styles.loaderContainer}>
+          <ActivityIndicator size="large" color="#ED602D" />
+        </View>
+      )}
+      {error && (
+        <View style={styles.errorContainer}>
+          <Text style={styles.errorText}>{error}</Text>
+          <TouchableOpacity style={styles.retryButton} onPress={getData}>
+            <Text style={styles.retryButtonText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+    </View>
   );
 };
 
@@ -105,14 +115,16 @@ const styles = StyleSheet.create({
   card: { backgroundColor: '#121212', padding: 16, borderRadius: 8, marginBottom: 16 },
   itemContainer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   itemName: { color: 'white', fontSize: 18, fontWeight: '700' },
-  arrow: { color: '#A4AFCC', fontSize: 18 },
+  arrow: { color: '#ED602D', fontSize: 24, fontWeight: '800' },
   detailText: { color: '#929DAB', fontSize: 14, marginTop: 4 },
   errorContainer: { alignItems: 'center', marginTop: 16 },
   errorText: { color: '#ff4444', fontSize: 16, textAlign: 'center' },
+  arrow_link: { padding: 5, },
   retryButton: { marginTop: 12, backgroundColor: '#ED602D', padding: 8, borderRadius: 8 },
   retryButtonText: { color: 'white', fontSize: 14, fontWeight: '600' },
   emptyText: { color: '#ccc', fontSize: 16, textAlign: 'center', marginTop: 20 },
   printButton: { backgroundColor: '#ED602D', paddingVertical: 8, paddingHorizontal: 16, borderRadius: 5, marginLeft: 8 },
+  loaderContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', minHeight: 200 },
 });
 
 export default InventoryListScreen;

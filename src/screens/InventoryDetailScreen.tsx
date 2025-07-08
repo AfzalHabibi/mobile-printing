@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, Switch, Alert } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, Switch, Alert, ActivityIndicator } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { getInventory } from '../utilities/apiCall';
 import { setSerialNumbers, setError } from '../redux/slices/inventorySlice';
@@ -39,7 +39,6 @@ const InventoryDetailScreen = () => {
     [dispatch, id, unitId, page, hasMore]
   );
 
-  console.log("listingData", listingData);
 
   useEffect(() => {
     if (!id) {
@@ -65,7 +64,7 @@ const InventoryDetailScreen = () => {
     if (isSelectAll) {
       setSelectedItems(new Set());
     } else {
-      setSelectedItems(new Set(listingData.map((item) => item.tracking_number)));
+      setSelectedItems(new Set(listingData.map((item) => item.short_tracking_number)));
     }
     setIsSelectAll(!isSelectAll);
   };
@@ -90,7 +89,7 @@ const InventoryDetailScreen = () => {
     dispatch(setError(`Printing failed: ${error}`));
   };
 
-  const renderItem = ({ item }: { item: SerialNumber }) => (
+  const renderItem = ({ item, index }: { item: SerialNumber; index: number }) => (
     <View style={styles.qrContainer}>
       <View style={styles.itemRow}>
         <Switch
@@ -99,8 +98,13 @@ const InventoryDetailScreen = () => {
           trackColor={{ false: '#767577', true: '#ED602D' }}
           thumbColor={selectedItems.has(item.tracking_number) ? '#fff' : '#f4f3f4'}
         />
+        <View
+          style={styles.itemContent}>
+            <Text style={styles.qrLabel}>{item.tracking_number}</Text>
+           <Text style={styles.shortTrackingText}>{item.short_tracking_number}</Text>
+        </View>
         <TouchableOpacity
-          style={styles.itemContent}
+          style={styles.arrow_link}
           onPress={() =>
             navigation.navigate('InventoryDetailLog', {
               id: item.tracking_number,
@@ -108,20 +112,18 @@ const InventoryDetailScreen = () => {
             })
           }
         >
-          <Text style={styles.qrLabel}>{item.tracking_number}</Text>
-          <Text style={styles.shortTrackingText}>{item.short_tracking_number}</Text>
+          <Text style={styles.arrow}>&#8594;</Text>
         </TouchableOpacity>
-        <Text style={styles.arrow}>-></Text>
+        
       </View>
       <View style={styles.singlePrintButtonContainer}>
         <PrintComponent
-          key={item.tracking_number}
+          key={`${item.short_tracking_number}-${item.tracking_number}-${index}`}
           buttonText="Print QR"
-          sr_number={item.tracking_number}
-          isMultiple={false}
+          sr_number={item.short_tracking_number}
           onPrintSuccess={onPrintSuccess}
           onPrintError={onPrintError}
-          sizeCm={item.item?.tracking_number_size_cm || 2.5}
+          sizeCm={item?.item?.tracking_number_size_cm || 1}
         />
       </View>
     </View>
@@ -130,7 +132,11 @@ const InventoryDetailScreen = () => {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>{name || 'Inventory Detail'}</Text>
-      {error ? (
+      {isLoading && page === 1 ? (
+        <View style={styles.loaderContainer}>
+          <ActivityIndicator size="large" color="#ED602D" />
+        </View>
+      ) : error ? (
         <View style={styles.errorContainer}>
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity style={styles.retryButton} onPress={() => getData()}>
@@ -150,22 +156,25 @@ const InventoryDetailScreen = () => {
               <Text style={styles.selectAllText}>Select All</Text>
             </View>
             <PrintComponent
-              sr_number={Array.from(selectedItems)}
-              isMultiple={true}
+              sr_number={Array.from(selectedItems).map(trackingNumber => {
+                const found = listingData.find(item => item.tracking_number === trackingNumber);
+                return found?.short_tracking_number || '';
+              }).filter(Boolean)}
               buttonText="Print Selected"
               onPrintSuccess={onPrintSuccess}
               onPrintError={onPrintError}
               sizeCmList={
-                listingData
-                  .filter(item => selectedItems.has(item.tracking_number))
-                  .map(item => item.item?.tracking_number_size_cm ?? 2.5)
+                Array.from(selectedItems).map(trackingNumber => {
+                  const found = listingData.find(item => item.tracking_number === trackingNumber);
+                  return found?.tracking_number_size_cm || found?.item?.tracking_number_size_cm || 1;
+                })
               }
             />
           </View>
           <FlatList
             data={listingData}
             renderItem={renderItem}
-            keyExtractor={(item) => item.tracking_number}
+            keyExtractor={(item, index) => `${item.tracking_number}-${index}`}
             onEndReached={handleLoadMore}
             onEndReachedThreshold={0.5}
             ListEmptyComponent={
@@ -193,7 +202,7 @@ const styles = StyleSheet.create({
   itemContent: { flex: 1, marginLeft: 8 },
   qrLabel: { color: 'white', fontSize: 16, fontWeight: '700' },
   shortTrackingText: { color: '#A4AFCC', fontSize: 12, marginTop: 4 },
-  arrow: { color: '#A4AFCC', fontSize: 18 },
+  arrow: { color: '#ED602D', fontSize: 24, fontWeight: '800' },
   controls: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16, alignItems: 'center' },
   selectAllContainer: { flexDirection: 'row', alignItems: 'center' },
   selectAllText: { color: '#A4AFCC', fontSize: 14, marginLeft: 8 },
@@ -225,6 +234,8 @@ const styles = StyleSheet.create({
   retryButtonText: { color: 'white', fontSize: 14, fontWeight: '600' },
   emptyText: { color: '#ccc', fontSize: 16, textAlign: 'center', marginTop: 20 },
   loadingMoreText: { color: '#ccc', fontSize: 14, textAlign: 'center', paddingVertical: 16 },
+  arrow_link: { padding: 8,paddingTop: 0, },
+  loaderContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
 });
 
 export default InventoryDetailScreen;
