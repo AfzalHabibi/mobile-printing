@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, Switch, Alert, ActivityIndicator } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
-import { getInventory } from '../utilities/apiCall';
+import { getInventory, searchBySerialNumber } from '../utilities/apiCall';
 import { setSerialNumbers, setError } from '../redux/slices/inventorySlice';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { RootState } from '../redux/store';
-import { SerialNumber } from '../types';
+import { SerialNumber, SerialNumberDetail } from '../types';
 import PrintComponent from '../components/PrintComponent';
+import { printQRCodes } from '../utilities/printUtils';
 
 const InventoryDetailScreen = () => {
   const dispatch = useDispatch();
@@ -20,6 +21,8 @@ const InventoryDetailScreen = () => {
   const [hasMore, setHasMore] = useState(true);
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
   const [isSelectAll, setIsSelectAll] = useState(false);
+  const [isPrintingWithParts, setIsPrintingWithParts] = useState(false); // Add loading state
+  const [selectedDetails, setSelectedDetails] = useState<Record<string, SerialNumberDetail | null>>({});
 
   const getData = useCallback(
     async (append = false) => {
@@ -38,7 +41,6 @@ const InventoryDetailScreen = () => {
     },
     [dispatch, id, unitId, page, hasMore]
   );
-
 
   useEffect(() => {
     if (!id) {
@@ -89,6 +91,81 @@ const InventoryDetailScreen = () => {
     dispatch(setError(`Printing failed: ${error}`));
   };
 
+  const handlePrintSelectedWithParts = async () => {
+    if (selectedItems.size === 0) return;
+    setIsPrintingWithParts(true);
+    try {
+      // Fetch SerialNumberDetail for each selected short_tracking_number
+      const details = await Promise.all(
+        Array.from(selectedItems).map(sn =>
+          searchBySerialNumber(dispatch, { tracking_number: sn })
+        )
+      );
+      // Flatten main + children for all selected
+      const allSrNumbers: string[] = [];
+      const allSizes: number[] = [];
+      details.forEach(detail => {
+        if (!detail) return;
+        // Main
+        allSrNumbers.push(detail.short_tracking_number);
+        allSizes.push(detail?.item?.tracking_number_size_cm || 1);
+        // Children (sorted by size desc)
+        if (Array.isArray(detail.children) && detail.children.length > 0) {
+          const sortedChildren = detail.children
+            .slice()
+            .sort((a, b) => (b?.item?.tracking_number_size_cm ?? 1) - (a?.item?.tracking_number_size_cm ?? 1));
+          sortedChildren.forEach(child => {
+            if (child.short_tracking_number) {
+              allSrNumbers.push(child.short_tracking_number);
+              allSizes.push(child?.item?.tracking_number_size_cm ?? 1);
+            }
+          });
+        }
+      });
+      if (allSrNumbers.length === 0) throw new Error('No QR codes found');
+      // Use PrintComponent's imperative printQRCodes or call printQRCodes directly
+      await printQRCodes(
+        allSrNumbers,
+        onPrintSuccess,
+        onPrintError,
+        allSizes
+      );
+    } catch (err: any) {
+      onPrintError(err.message || String(err));
+    }
+    setIsPrintingWithParts(false);
+  };
+
+  // Fetch details for selected items when selection changes
+  useEffect(() => {
+    let isMounted = true;
+    const fetchDetails = async () => {
+      const details: Record<string, SerialNumberDetail | null> = {};
+      await Promise.all(
+        Array.from(selectedItems).map(async (sn) => {
+          try {
+            const detail = await searchBySerialNumber(dispatch, { tracking_number: sn });
+            details[sn] = detail;
+          } catch {
+            details[sn] = null;
+          }
+        })
+      );
+      if (isMounted) setSelectedDetails(details);
+    };
+    if (selectedItems.size > 0) {
+      fetchDetails();
+    } else {
+      setSelectedDetails({});
+    }
+    return () => { isMounted = false; };
+  }, [selectedItems, dispatch]);
+
+  // Check if any selected item has children
+  const hasSelectedWithChildren = Object.values(selectedDetails).some(
+    detail => Array.isArray(detail?.children) && detail.children.length > 0
+  );
+
   const renderItem = ({ item, index }: { item: SerialNumber; index: number }) => (
     <View style={styles.qrContainer}>
       <View style={styles.itemRow}>
@@ -100,8 +177,8 @@ const InventoryDetailScreen = () => {
         />
         <View
           style={styles.itemContent}>
-            <Text style={styles.qrLabel}>{item.tracking_number}</Text>
-           <Text style={styles.shortTrackingText}>{item.short_tracking_number}</Text>
+          <Text style={styles.qrLabel}>{item.tracking_number}</Text>
+          <Text style={styles.shortTrackingText}>{item.short_tracking_number}</Text>
         </View>
         <TouchableOpacity
           style={styles.arrow_link}
@@ -114,7 +191,7 @@ const InventoryDetailScreen = () => {
         >
           <Text style={styles.arrow}>&#8594;</Text>
         </TouchableOpacity>
-        
+
       </View>
       <View style={styles.singlePrintButtonContainer}>
         <PrintComponent
@@ -153,23 +230,39 @@ const InventoryDetailScreen = () => {
                 trackColor={{ false: '#767577', true: '#ED602D' }}
                 thumbColor={isSelectAll ? '#fff' : '#f4f3f4'}
               />
-              <Text style={styles.selectAllText}>Select All</Text>
             </View>
-            <PrintComponent
-              sr_number={Array.from(selectedItems).map(trackingNumber => {
-                const found = listingData.find(item => item.short_tracking_number === trackingNumber);
-                return found?.short_tracking_number || '';
-              }).filter(Boolean)}
-              buttonText="Print Selected"
-              onPrintSuccess={onPrintSuccess}
-              onPrintError={onPrintError}
-              sizeCmList={
-                Array.from(selectedItems).map(trackingNumber => {
+            <View style={styles.selectAllContainer}>
+              <PrintComponent
+                sr_number={Array.from(selectedItems).map(trackingNumber => {
                   const found = listingData.find(item => item.short_tracking_number === trackingNumber);
-                  return found?.tracking_number_size_cm || found?.item?.tracking_number_size_cm || 1;
-                })
-              }
-            />
+                  return found?.short_tracking_number || '';
+                }).filter(Boolean)}
+                buttonText="Print"
+                onPrintSuccess={onPrintSuccess}
+                onPrintError={onPrintError}
+                sizeCmList={
+                  Array.from(selectedItems).map(trackingNumber => {
+                    const found = listingData.find(item => item.short_tracking_number === trackingNumber);
+                    return found?.tracking_number_size_cm || found?.item?.tracking_number_size_cm || 1;
+                  })
+                }
+              />
+              {/* Only show if at least one selected item has children */}
+              {hasSelectedWithChildren && (
+                <TouchableOpacity
+                  style={[
+                    styles.printSelectedButton,
+                    isPrintingWithParts && styles.printSelectedButtonDisabled
+                  ]}
+                  onPress={handlePrintSelectedWithParts}
+                  disabled={isPrintingWithParts || selectedItems.size === 0}
+                >
+                  <Text style={styles.printSelectedButtonText}>
+                    {isPrintingWithParts ? 'Printing...' : 'Print with Parts'}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
           </View>
           <FlatList
             data={listingData}
@@ -234,7 +327,7 @@ const styles = StyleSheet.create({
   retryButtonText: { color: 'white', fontSize: 14, fontWeight: '600' },
   emptyText: { color: '#ccc', fontSize: 16, textAlign: 'center', marginTop: 20 },
   loadingMoreText: { color: '#ccc', fontSize: 14, textAlign: 'center', paddingVertical: 16 },
-  arrow_link: { padding: 8,paddingTop: 0, },
+  arrow_link: { padding: 8, paddingTop: 0, },
   loaderContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
 });
 
