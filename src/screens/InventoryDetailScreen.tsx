@@ -17,6 +17,10 @@ const InventoryDetailScreen = () => {
   const [listingData, setListingData] = useState<SerialNumber[]>([]);
   const isLoading = useSelector((state: RootState) => state.loading.status);
   const error = useSelector((state: RootState) => state.inventory.error);
+  // Add Redux printer settings selector here
+  const { printerId, paperWidth, textAlignment, qrSpacingMm, zoomFactor } = useSelector(
+    (state: RootState) => state.printer
+  );
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
@@ -108,33 +112,41 @@ const InventoryDetailScreen = () => {
         if (!detail) return;
         // Main
         allSrNumbers.push(detail.short_tracking_number);
-        allSizes.push(detail?.item?.tracking_number_size_cm || 1);
+        allSizes.push(Number(detail?.item?.tracking_number_size_cm) || 1);
         // Children (sorted by size desc)
         if (Array.isArray(detail.children) && detail.children.length > 0) {
           const sortedChildren = detail.children
             .slice()
-            .sort((a, b) => (b?.item?.tracking_number_size_cm ?? 1) - (a?.item?.tracking_number_size_cm ?? 1));
-          sortedChildren.forEach(child => {
+            .sort((a: any, b: any) => (Number(b?.item?.tracking_number_size_cm) || 1) - (Number(a?.item?.tracking_number_size_cm) || 1));
+          sortedChildren.forEach((child: any) => {
             if (child.short_tracking_number) {
               allSrNumbers.push(child.short_tracking_number);
-              allSizes.push(child?.item?.tracking_number_size_cm ?? 1);
+              allSizes.push(Number(child?.item?.tracking_number_size_cm) || 1);
             }
           });
         }
       });
       if (allSrNumbers.length === 0) throw new Error('No QR codes found');
-      // Use PrintComponent's imperative printQRCodes or call printQRCodes directly
+      
+      // Call printQRCodes with Redux settings
       await printQRCodes(
         allSrNumbers,
         onPrintSuccess,
         onPrintError,
-        allSizes
+        allSizes,
+        {
+          printerId: printerId ?? undefined,
+          paperWidth: paperWidth ?? undefined,
+          textAlignment: textAlignment ?? undefined,
+          qrSpacingMm: qrSpacingMm ?? 1,
+          zoomFactor: zoomFactor ?? 1,
+        }
       );
     } catch (err: any) {
       onPrintError(err.message || String(err));
     }
     setIsPrintingWithParts(false);
-  };
+  }
 
   // Fetch details for selected items when selection changes
   useEffect(() => {
@@ -200,7 +212,7 @@ const InventoryDetailScreen = () => {
           sr_number={item.short_tracking_number}
           onPrintSuccess={onPrintSuccess}
           onPrintError={onPrintError}
-          sizeCm={item?.item?.tracking_number_size_cm || 1}
+          sizeCm={Number(item?.item?.tracking_number_size_cm) || 1}
         />
       </View>
     </View>
@@ -243,7 +255,8 @@ const InventoryDetailScreen = () => {
                 sizeCmList={
                   Array.from(selectedItems).map(trackingNumber => {
                     const found = listingData.find(item => item.short_tracking_number === trackingNumber);
-                    return found?.tracking_number_size_cm || found?.item?.tracking_number_size_cm || 1;
+                    // Use consistent priority: item.item.tracking_number_size_cm first, then fallback
+                    return Number(found?.item?.tracking_number_size_cm) || Number(found?.tracking_number_size_cm) || 1;
                   })
                 }
               />

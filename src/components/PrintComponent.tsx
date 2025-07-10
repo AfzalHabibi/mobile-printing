@@ -43,7 +43,7 @@ const PrintComponent: React.FC<PrintComponentProps> = ({
         printerId: printerId ?? undefined,
         paperWidth: paperWidth ?? undefined,
         textAlignment: textAlignment ?? undefined,
-        qrSpacingMm: qrSpacingMm ?? 0,
+        qrSpacingMm: qrSpacingMm ?? 1,
         zoomFactor: zoomFactor ?? 1,
       }
     );

@@ -30,13 +30,15 @@ interface PrinterState {
     printerId: string | null;
     paperWidth: number | null;
     textAlignment: 'left' | 'center' | 'right' | null;
+    qrSpacingMm: number | null;
+    zoomFactor: number | null;
     error: string | null;
   };
 }
 
 const CustomPrinterDropdown: React.FC = () => {
   const dispatch = useDispatch();
-  const { printerId, paperWidth, textAlignment, error: reduxError } = useSelector((state: PrinterState) => state.printer);
+  const { printerId, paperWidth, textAlignment, qrSpacingMm, zoomFactor, error: reduxError } = useSelector((state: PrinterState) => state.printer);
 
   const [printerList, setPrinterList] = useState<PrinterItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -46,8 +48,8 @@ const CustomPrinterDropdown: React.FC = () => {
   const [localAlignment, setLocalAlignment] = useState<AlignmentItem | null>(
     textAlignment ? { label: textAlignment.charAt(0).toUpperCase() + textAlignment.slice(1), value: textAlignment } : null
   );
-  const [localQrSpacing, setLocalQrSpacing] = useState<string>(paperWidth?.toString() || '0');
-  const [localZoomFactor, setLocalZoomFactor] = useState<string>(textAlignment?.toString() || '1');
+  const [localQrSpacing, setLocalQrSpacing] = useState<string>(qrSpacingMm?.toString() || '1');
+  const [localZoomFactor, setLocalZoomFactor] = useState<string>(zoomFactor?.toString() || '1');
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
   const alignmentOptions: AlignmentItem[] = [
@@ -90,6 +92,16 @@ const CustomPrinterDropdown: React.FC = () => {
       textAlignment ? { label: textAlignment.charAt(0).toUpperCase() + textAlignment.slice(1), value: textAlignment } : null
     );
   }, [textAlignment]);
+
+  useEffect(() => {
+    // Sync local QR spacing with Redux state
+    setLocalQrSpacing(qrSpacingMm?.toString() || '1');
+  }, [qrSpacingMm]);
+
+  useEffect(() => {
+    // Sync local zoom factor with Redux state
+    setLocalZoomFactor(zoomFactor?.toString() || '1');
+  }, [zoomFactor]);
 
   const handlePaperWidthChange = (text: string) => {
     setLocalPaperWidth(text);

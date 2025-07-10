@@ -6,17 +6,19 @@ const cmToDots = (cm: number) => Math.round((cm / 2.54) * 203);
 // Helper: Convert mm to dots (pixels) for 203 DPI
 const mmToDots = (mm: number) => Math.round((mm / 25.4) * 203);
 
-// Helper: Map dots to QR module size (1-16)
-const dotsToQRModuleSize = (dots: number) => {
-  if (dots < 40) return 1;
-  if (dots < 80) return 2;
-  if (dots < 120) return 4;
-  if (dots < 160) return 6;
-  if (dots < 200) return 8;
-  if (dots < 240) return 10;
-  if (dots < 280) return 12;
-  if (dots < 320) return 14;
-  return 16
+// Helper: Calculate optimal QR module size for exact sizing
+const dotsToQRModuleSize = (targetDots: number) => {
+  // QR codes typically have 21x21 to 177x177 modules depending on version
+  // For most cases, we'll assume Version 1 QR (21x21 modules) for calculation
+  const qrModulesPerSide = 21; // Version 1 QR code has 21x21 modules
+  
+  // Calculate the ideal module size to achieve target dots
+  const idealModuleSize = Math.round(targetDots / qrModulesPerSide);
+  
+  // Clamp to printer's supported range (1-16)
+  const clampedModuleSize = Math.max(1, Math.min(16, idealModuleSize));
+  
+  return clampedModuleSize;
 };
 
 // Helper: Generate blank lines for vertical centering
@@ -29,15 +31,26 @@ const getVerticalPadding = (paperHeightDots: number, qrSizeDots: number) => {
 const DEFAULT_PAPER_WIDTH_CM = 5.08; // 2-inch paper
 const STICKER_SPACING_DOTS = 0; // No extra spacing between stickers
 
-export const generatePerfectQR = (
+export const generatePerfectQR = (      
   sr_number: string,
   sizeCm: number,
   paperWidthCm: number = 5.08,
   textAlign: 'left' | 'center' | 'right' = 'left',
   paperHeightDots: number = 0, // Default height in dots (can be adjusted)
-  qrSpacingMm: number = 0,
+  qrSpacingMm: number = 1,
   zoomFactor: number = 1
 ) => {
+  // Ensure sizeCm is a valid number
+  const numericSizeCm = Number(sizeCm);
+  if (isNaN(numericSizeCm) || numericSizeCm <= 0) {
+    console.warn(`Invalid sizeCm: ${sizeCm}, using default 1cm`);
+    sizeCm = 1;
+  } else {
+    sizeCm = numericSizeCm;
+  }
+  
+  console.log(`Input: sizeCm=${sizeCm} (type: ${typeof sizeCm}), zoomFactor=${zoomFactor}`);
+  
   // Apply zoom factor to size
   const zoomedSizeCm = sizeCm * zoomFactor;
   const qrSizeDots = cmToDots(zoomedSizeCm);
@@ -61,7 +74,13 @@ export const generatePerfectQR = (
 
   // Adjust QR module size (max 16)
   const adjustedModuleSize = Math.min(qrModuleSize, 16);
-  console.log(`QR Module Size: ${adjustedModuleSize} (Dots: ${qrSizeDots})`);
+  
+  // Calculate actual printed size for verification
+  const actualPrintedSizeDots = adjustedModuleSize * 21; // 21x21 modules
+  const actualPrintedSizeCm = (actualPrintedSizeDots * 2.54) / 203;
+  
+  console.log(`Target: ${zoomedSizeCm.toFixed(2)}cm (${qrSizeDots} dots) -> Module: ${adjustedModuleSize} -> Actual: ${actualPrintedSizeCm.toFixed(2)}cm (${actualPrintedSizeDots} dots)`);
+  
   const setQRSize = '\x1D\x28\x6B\x03\x00\x31\x43' + String.fromCharCode(adjustedModuleSize);
 
   return [
@@ -76,7 +95,7 @@ export const generatePerfectQR = (
     '\x1D\x28\x6B\x03\x00\x31\x45\x30', // Set error correction
     '\x1D\x28\x6B\x03\x00\x31\x51\x30', // Print QR
     '\x1B\x61\x00', // Reset alignment to left (safe)
-    '\x1B\x4A' + String.fromCharCode(STICKER_SPACING_DOTS), // Feed to next label
+    '\x1B\x4A' + String.fromCharCode(spacingDots), // Feed spacing after QR
     '\x1D\x56\x42\x00' // Cut (if supported)
   ].join('');
 };
@@ -118,7 +137,7 @@ export const printQRCodes = async (
         settings?.paperWidth ?? DEFAULT_PAPER_WIDTH_CM,
         settings?.textAlignment ?? 'left',
         0,
-        settings?.qrSpacingMm ?? 0,
+        settings?.qrSpacingMm ?? 1,
         settings?.zoomFactor ?? 1
       );
       await BLEPrinter.printBill(command);

@@ -113,7 +113,7 @@ const InventoryDetailLogScreen = () => {
             sr_number={listingData.short_tracking_number}
             onPrintSuccess={onPrintSuccess}
             onPrintError={onPrintError}
-            sizeCm={listingData?.item?.tracking_number_size_cm || 1}
+            sizeCm={Number(listingData?.item?.tracking_number_size_cm) || 1}
           />
           {/* Print main tracking number + children, only if children exist */}
           {Array.isArray(listingData.children) && listingData.children.length > 0 && (
@@ -125,20 +125,20 @@ const InventoryDetailLogScreen = () => {
                 ...(
                   listingData.children
                     .slice()
-                    .sort((a, b) => (b?.item?.tracking_number_size_cm ?? 1) - (a?.item?.tracking_number_size_cm ?? 1))
-                    .map(child => child.short_tracking_number)
+                    .sort((a: any, b: any) => (Number(b?.item?.tracking_number_size_cm) || 1) - (Number(a?.item?.tracking_number_size_cm) || 1))
+                    .map((child: any) => child.short_tracking_number)
                     .filter(Boolean)
                 )
               ]}
               onPrintSuccess={onPrintSuccess}
               onPrintError={onPrintError}
               sizeCmList={[
-                listingData?.item?.tracking_number_size_cm || 1,
+                Number(listingData?.item?.tracking_number_size_cm) || 1,
                 ...(
                   listingData.children
                     .slice()
-                    .sort((a, b) => (b?.item?.tracking_number_size_cm ?? 1) - (a?.item?.tracking_number_size_cm ?? 1))
-                    .map(child => child?.item?.tracking_number_size_cm ?? 1)
+                    .sort((a: any, b: any) => (Number(b?.item?.tracking_number_size_cm) || 1) - (Number(a?.item?.tracking_number_size_cm) || 1))
+                    .map((child: any) => Number(child?.item?.tracking_number_size_cm) || 1)
                 )
               ]}
             />
